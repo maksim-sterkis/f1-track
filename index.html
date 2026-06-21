@@ -144,6 +144,16 @@
                         <input type="checkbox" id="toggle-kerbs" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
                     </div>
                     <div class="flex items-center justify-between">
+                        <label for="toggle-verges" class="text-sm font-medium text-slate-300">Show Turf Verges</label>
+                        <input type="checkbox" id="toggle-verges" checked
+                            class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-barriers" class="text-sm font-medium text-slate-300">Show Barriers</label>
+                        <input type="checkbox" id="toggle-barriers" checked
+                            class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
                         <label for="toggle-sectors" class="text-sm font-medium text-slate-300">Show Sectors
                             (S1/S2/S3)</label>
                         <input type="checkbox" id="toggle-sectors" checked
@@ -594,44 +604,40 @@
             // --- Generate Pit Lane Path ---
             const pitLaneCenterline = [];
             if (sfIndex !== undefined) {
-                const pitEntryDistMeters = 300;
-                const pitExitDistMeters = 200;
-
+                // Find a corner suitable for pit exit. It doesn't have to be Turn 1.
+                // We'll just route it relative to the S/F line to guarantee a safe main straight location.
                 let ptsPerMeter = 1 / ((pixelLength / numPts) * metersPerPixel);
-                let entryOffsetPts = Math.floor(pitEntryDistMeters * ptsPerMeter);
-                let exitOffsetPts = Math.floor(pitExitDistMeters * ptsPerMeter);
+                let pitPts = Math.floor(400 * ptsPerMeter);
 
-                // 2. Route Pit Exit Past Turn 1
-                if (corners.length > 0) {
-                    let t1DistPts = direction === 'CCW' ? (sfIndex - corners[0].index + numPts) % numPts : (corners[0].index - sfIndex + numPts) % numPts;
-                    let t1DistMeters = t1DistPts / ptsPerMeter;
-                    if (pitExitDistMeters >= t1DistMeters - 100) {
-                        exitOffsetPts = Math.floor((t1DistMeters + 100) * ptsPerMeter); // Merge safely after T1
-                    }
-                }
-
-                let entryIdx, exitIdx;
+                // Set exit slightly ahead of sfIndex, entry way behind sfIndex
+                let exitIdx, entryIdx;
                 if (direction === 'CCW') {
-                    entryIdx = (sfIndex + entryOffsetPts) % numPts;
-                    exitIdx = (sfIndex - exitOffsetPts + numPts) % numPts;
+                    exitIdx = (sfIndex - Math.floor(100 * ptsPerMeter) + numPts) % numPts;
+                    entryIdx = (exitIdx + pitPts) % numPts;
                 } else {
-                    entryIdx = (sfIndex - entryOffsetPts + numPts) % numPts;
-                    exitIdx = (sfIndex + exitOffsetPts) % numPts;
+                    exitIdx = (sfIndex + Math.floor(100 * ptsPerMeter)) % numPts;
+                    entryIdx = (exitIdx - pitPts + numPts) % numPts;
                 }
+
+                // Decide pit side based on the corner nearest to the exit
+                let closestCorner = corners.length > 0 ? corners[0] : { curvature: -1, index: exitIdx };
+                let minDist = Infinity;
+                corners.forEach(c => {
+                    let d = direction === 'CCW' ? (exitIdx - c.index + numPts) % numPts : (c.index - exitIdx + numPts) % numPts;
+                    if (d < minDist) { minDist = d; closestCorner = c; }
+                });
+
+                let isExitCornerLeft = closestCorner.curvature < 0;
+                let pitSide = isExitCornerLeft ? 'left' : 'right';
 
                 let pitWidthMeters = 12;
                 let pitOffsetMeters = trackWidth * 0.5 + pitWidthMeters * 0.5 + 4;
                 let pitOffsetPixels = pitOffsetMeters / metersPerPixel;
 
-                let totalPitPts = (exitIdx - entryIdx + numPts) % numPts;
-                if (direction === 'CCW') {
-                    totalPitPts = (entryIdx - exitIdx + numPts) % numPts;
-                }
-
                 let currentIdx = entryIdx;
                 let stepCount = 0;
 
-                while (stepCount <= totalPitPts) {
+                while (stepCount <= pitPts) {
                     let pt = centerline[currentIdx];
 
                     let prevPt, nextPt;
@@ -647,15 +653,22 @@
                     let dirY = nextPt.y - prevPt.y;
                     let len = Math.hypot(dirX, dirY);
 
+                    // Canvas coordinates: (dirY, -dirX) points LEFT of the forward travel direction.
                     let nx = dirY / len;
                     let ny = -dirX / len;
+
+                    // If we want the pit on the right, invert the normal
+                    if (pitSide === 'right') {
+                        nx = -nx;
+                        ny = -ny;
+                    }
 
                     let blend = 1.0;
                     let transitionPts = Math.floor(80 * ptsPerMeter);
                     if (stepCount < transitionPts) {
                         blend = (1 - Math.cos(Math.PI * (stepCount / transitionPts))) / 2;
-                    } else if (stepCount > totalPitPts - transitionPts) {
-                        blend = (1 - Math.cos(Math.PI * ((totalPitPts - stepCount) / transitionPts))) / 2;
+                    } else if (stepCount > pitPts - transitionPts) {
+                        blend = (1 - Math.cos(Math.PI * ((pitPts - stepCount) / transitionPts))) / 2;
                     }
 
                     let actualOffset = pitOffsetPixels * blend;
@@ -675,8 +688,8 @@
             }
 
             // --- GENERATE RUN-OFF PERIMETERS & INFRASTRUCTURE ---
-            const leftPerimeter = leftBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny }));
-            const rightPerimeter = rightBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny }));
+            const leftPerimeter = leftBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny, isHighImpact: false }));
+            const rightPerimeter = rightBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny, isHighImpact: false }));
             const travelDir = direction === 'CCW' ? -1 : 1;
 
             corners.forEach((corner, i) => {
@@ -702,8 +715,8 @@
                 if (safetySeverity < 22) return;
 
                 let isHighSeverity = safetySeverity >= 35;
-                let startT = -25;
-                let endT = 35;
+                let startT = -30;
+                let endT = isHighSeverity ? 85 : 45; // Long exit taper for high speed
 
                 let ppm = 1 / ((pixelLength / numPts) * metersPerPixel);
                 let idxA = (corner.index - Math.floor(50 * ppm) * travelDir + numPts) % numPts;
@@ -741,15 +754,35 @@
                     let idx = (corner.index + t * travelDir + numPts) % numPts;
                     let pt = outerBoundary[idx];
                     let normT = (t - startT) / (endT - startT);
-                    let shapeFunc = Math.sin(Math.pow(normT, 0.7) * Math.PI);
+
+                    let peakT = isHighSeverity ? 0.25 : 0.4;
+                    let shapeFunc;
+                    if (normT < peakT) {
+                        let riseNorm = normT / peakT;
+                        shapeFunc = 0.5 * (1 - Math.cos(riseNorm * Math.PI));
+                    } else {
+                        let taperNorm = (normT - peakT) / (1 - peakT);
+                        shapeFunc = 0.5 * (1 + Math.cos(taperNorm * Math.PI));
+                    }
+
                     let currentPureRunoff = pureRunoffPixels * shapeFunc;
 
                     let asphaltPercent = isHighSeverity ? 0.30 : 0.0;
                     let asphaltBufferPixels = currentPureRunoff * asphaltPercent;
                     let gravelTrapPixels = currentPureRunoff;
 
-                    let gx = pt.x + escX * gravelTrapPixels;
-                    let gy = pt.y + escY * gravelTrapPixels;
+                    // Blend escape vector with local normal to prevent crossing the track
+                    let localNx = isLeftTurn ? rightBoundary[idx].nx : leftBoundary[idx].nx;
+                    let localNy = isLeftTurn ? rightBoundary[idx].ny : leftBoundary[idx].ny;
+
+                    let vecBlend = Math.pow(normT, 1.5); // smoothly blend towards local normal at the exit
+                    let curX = escX * (1 - vecBlend) + localNx * vecBlend;
+                    let curY = escY * (1 - vecBlend) + localNy * vecBlend;
+                    let curLen = Math.hypot(curX, curY);
+                    if (curLen > 0) { curX /= curLen; curY /= curLen; }
+
+                    let gx = pt.x + curX * gravelTrapPixels;
+                    let gy = pt.y + curY * gravelTrapPixels;
 
                     corner.outerPoints.push(pt);
                     corner.asphaltBufferPoints.push({ x: pt.x + escX * asphaltBufferPixels, y: pt.y + escY * asphaltBufferPixels });
@@ -757,6 +790,9 @@
 
                     targetPerimeter[idx].x = gx;
                     targetPerimeter[idx].y = gy;
+                    if (isHighSeverity) {
+                        targetPerimeter[idx].isHighImpact = true;
+                    }
                 }
             });
 
@@ -774,54 +810,67 @@
                 if (lenR > 0) { rightPerimeter[i].nx = -dyR / lenR; rightPerimeter[i].ny = dxR / lenR; }
             }
 
+            // Smooth the normals to prevent the barrier from clipping into the track
+            for (let k = 0; k < 5; k++) {
+                let smoothedNxL = new Float32Array(numPts);
+                let smoothedNyL = new Float32Array(numPts);
+                let smoothedNxR = new Float32Array(numPts);
+                let smoothedNyR = new Float32Array(numPts);
+                for (let i = 0; i < numPts; i++) {
+                    let prevL = leftPerimeter[(i - 1 + numPts) % numPts];
+                    let currL = leftPerimeter[i];
+                    let nextL = leftPerimeter[(i + 1) % numPts];
+                    smoothedNxL[i] = prevL.nx + currL.nx + nextL.nx;
+                    smoothedNyL[i] = prevL.ny + currL.ny + nextL.ny;
+
+                    let prevR = rightPerimeter[(i - 1 + numPts) % numPts];
+                    let currR = rightPerimeter[i];
+                    let nextR = rightPerimeter[(i + 1) % numPts];
+                    smoothedNxR[i] = prevR.nx + currR.nx + nextR.nx;
+                    smoothedNyR[i] = prevR.ny + currR.ny + nextR.ny;
+                }
+                for (let i = 0; i < numPts; i++) {
+                    let lenL = Math.hypot(smoothedNxL[i], smoothedNyL[i]);
+                    if (lenL > 0) { leftPerimeter[i].nx = smoothedNxL[i] / lenL; leftPerimeter[i].ny = smoothedNyL[i] / lenL; }
+
+                    let lenR = Math.hypot(smoothedNxR[i], smoothedNyR[i]);
+                    if (lenR > 0) { rightPerimeter[i].nx = smoothedNxR[i] / lenR; rightPerimeter[i].ny = smoothedNyR[i] / lenR; }
+                }
+            }
+
             const leftVerge = [];
             const rightVerge = [];
             const leftBarrierLine = [];
             const rightBarrierLine = [];
-            const serviceRoadCenterline = [];
-            const marshalPosts = [];
 
             for (let i = 0; i < numPts; i++) {
-                let travelPts = direction === 'CCW' ? (sfIndex - i + numPts) % numPts : (i - sfIndex + numPts) % numPts;
-                let distMeters = (travelPts > numPts / 2)
-                    ? -(numPts - travelPts) * (pixelLength / numPts) * metersPerPixel
-                    : travelPts * (pixelLength / numPts) * metersPerPixel;
-
                 let vergeOffset = 2 / metersPerPixel;
                 leftVerge.push({
                     x: leftPerimeter[i].x + leftPerimeter[i].nx * vergeOffset,
                     y: leftPerimeter[i].y + leftPerimeter[i].ny * vergeOffset,
-                    nx: leftPerimeter[i].nx, ny: leftPerimeter[i].ny
+                    nx: leftPerimeter[i].nx, ny: leftPerimeter[i].ny,
+                    isHighImpact: leftPerimeter[i].isHighImpact
                 });
                 rightVerge.push({
                     x: rightPerimeter[i].x + rightPerimeter[i].nx * vergeOffset,
                     y: rightPerimeter[i].y + rightPerimeter[i].ny * vergeOffset,
-                    nx: rightPerimeter[i].nx, ny: rightPerimeter[i].ny
+                    nx: rightPerimeter[i].nx, ny: rightPerimeter[i].ny,
+                    isHighImpact: rightPerimeter[i].isHighImpact
                 });
 
                 let barrierOffset = 3 / metersPerPixel;
                 leftBarrierLine.push({
                     x: leftVerge[i].x + leftVerge[i].nx * barrierOffset,
                     y: leftVerge[i].y + leftVerge[i].ny * barrierOffset,
-                    nx: leftVerge[i].nx, ny: leftVerge[i].ny
+                    nx: leftVerge[i].nx, ny: leftVerge[i].ny,
+                    isHighImpact: leftVerge[i].isHighImpact
                 });
                 rightBarrierLine.push({
                     x: rightVerge[i].x + rightVerge[i].nx * barrierOffset,
                     y: rightVerge[i].y + rightVerge[i].ny * barrierOffset,
-                    nx: rightVerge[i].nx, ny: rightVerge[i].ny
+                    nx: rightVerge[i].nx, ny: rightVerge[i].ny,
+                    isHighImpact: rightVerge[i].isHighImpact
                 });
-
-                let serviceOffset = 20 / metersPerPixel;
-                serviceRoadCenterline.push({
-                    x: rightPerimeter[i].x + rightPerimeter[i].nx * serviceOffset,
-                    y: rightPerimeter[i].y + rightPerimeter[i].ny * serviceOffset
-                });
-
-                if (travelPts > 0 && travelPts % Math.floor((300 / metersPerPixel) / (pixelLength / numPts)) === 0) {
-                    let isOuter = (Math.floor(Math.abs(distMeters) / 300) % 2 === 0);
-                    let pt = isOuter ? rightBarrierLine[i] : leftBarrierLine[i];
-                    marshalPosts.push({ x: pt.x, y: pt.y, nx: pt.nx, ny: pt.ny, isOuter: isOuter, index: i });
-                }
             }
 
             rawNodes.forEach((node, i) => {
@@ -837,12 +886,7 @@
                 }
             });
 
-            corners.forEach(corner => {
-                let pt = corner.outerSide === 'right' ? rightBarrierLine[corner.index] : leftBarrierLine[corner.index];
-                if (pt) marshalPosts.push({ x: pt.x, y: pt.y, nx: pt.nx, ny: pt.ny, isOuter: true, index: corner.index });
-            });
-
-            return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine, serviceRoadCenterline, marshalPosts };
+            return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine };
         }
 
         // --- Fractal Multi-Pass Generation Algorithm ---
@@ -1113,6 +1157,8 @@
             const showNodes = document.getElementById('toggle-nodes').checked;
             const showRunoff = document.getElementById('toggle-runoff').checked;
             const showKerbs = document.getElementById('toggle-kerbs').checked;
+            const showVerges = document.getElementById('toggle-verges').checked;
+            const showBarriers = document.getElementById('toggle-barriers').checked;
 
             // --- Compute Overlay Metrics Non-Destructively ---
             const numPts = trackData.centerline.length;
@@ -1163,7 +1209,7 @@
             ctx.scale(cameraZoom, cameraZoom);
 
             // --- 3. Render Verges (Underneath Asphalt) ---
-            if (trackData.leftVerge && trackData.leftVerge.length > 0) {
+            if (showVerges && trackData.leftVerge && trackData.leftVerge.length > 0) {
                 ctx.beginPath();
                 ctx.moveTo(trackData.leftVerge[0].x, trackData.leftVerge[0].y);
                 for (let i = 1; i < trackData.leftVerge.length; i++) ctx.lineTo(trackData.leftVerge[i].x, trackData.leftVerge[i].y);
@@ -1205,92 +1251,96 @@
                 });
             }
 
-            // --- 3. Render Service Road ---
-            if (trackData.serviceRoadCenterline && trackData.serviceRoadCenterline.length > 0) {
-                ctx.beginPath();
-                ctx.moveTo(trackData.serviceRoadCenterline[0].x, trackData.serviceRoadCenterline[0].y);
-                for (let i = 1; i < trackData.serviceRoadCenterline.length; i++) {
-                    ctx.lineTo(trackData.serviceRoadCenterline[i].x, trackData.serviceRoadCenterline[i].y);
-                }
-                ctx.closePath();
-                ctx.strokeStyle = '#475569'; // slate-600
-                ctx.lineWidth = 3 / metersPerPixel;
-                ctx.stroke();
-            }
-
-            // --- 6, 9. Render Barriers and Overlapping Marshal Openings ---
+            // --- Render Dynamic Physics-Based Barriers ---
             const renderBarrierLine = (barrierPoints) => {
                 if (!barrierPoints || barrierPoints.length === 0) return;
-                let accDist = 0; let lastGap = 0;
-                let segments = []; let currentSegment = [];
-                let taperRemainingDist = 0;
-                let overlapOffsetBase = 2 / metersPerPixel;
 
-                for (let i = 0; i < barrierPoints.length; i++) {
-                    let p1 = barrierPoints[i];
+                let segments = [];
+                let currentSegment = [barrierPoints[0]];
+                let currentType = barrierPoints[0].isHighImpact;
 
-                    let pToAdd = p1;
-                    if (taperRemainingDist > 0) {
-                        let taperRatio = taperRemainingDist / (15 / metersPerPixel);
-                        let offset = overlapOffsetBase * taperRatio;
-                        pToAdd = { x: p1.x + p1.nx * offset, y: p1.y + p1.ny * offset, nx: p1.nx, ny: p1.ny };
-                    }
-
-                    currentSegment.push(pToAdd);
-
-                    let p2 = barrierPoints[(i + 1) % barrierPoints.length];
-                    let d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-                    accDist += d;
-                    if (taperRemainingDist > 0) taperRemainingDist = Math.max(0, taperRemainingDist - d);
-
-                    if (accDist - lastGap > (150 / metersPerPixel)) {
-                        let skipDist = 4 / metersPerPixel;
-                        lastGap = accDist + skipDist;
-                        segments.push(currentSegment);
-                        currentSegment = [];
-                        taperRemainingDist = 0;
-
-                        while (i + 1 < barrierPoints.length) {
-                            let pN = barrierPoints[(i + 1) % barrierPoints.length];
-                            let dN = Math.hypot(pN.x - p1.x, pN.y - p1.y);
-                            if (dN > skipDist) break;
-                            i++;
-                            accDist += Math.hypot(barrierPoints[i].x - barrierPoints[i - 1].x, barrierPoints[i].y - barrierPoints[i - 1].y);
-                        }
-
-                        if (i + 1 < barrierPoints.length) {
-                            let pStart = barrierPoints[i + 1];
-                            let nx = pStart.nx; let ny = pStart.ny;
-
-                            let tx = -ny; let ty = nx;
-                            let overlapLen = 6 / metersPerPixel;
-                            let newStart = { x: pStart.x + nx * overlapOffsetBase, y: pStart.y + ny * overlapOffsetBase, nx: nx, ny: ny };
-                            let flapStart = { x: newStart.x - tx * overlapLen, y: newStart.y - ty * overlapLen, nx: nx, ny: ny };
-
-                            currentSegment.push(flapStart);
-                            currentSegment.push(newStart);
-                            taperRemainingDist = 15 / metersPerPixel;
-                        }
+                for (let i = 1; i < barrierPoints.length; i++) {
+                    let pt = barrierPoints[i];
+                    if (pt.isHighImpact !== currentType) {
+                        currentSegment.push(pt); // Add connecting point
+                        segments.push({ points: currentSegment, isHighImpact: currentType });
+                        currentSegment = [pt];
+                        currentType = pt.isHighImpact;
+                    } else {
+                        currentSegment.push(pt);
                     }
                 }
-                if (currentSegment.length > 0) segments.push(currentSegment);
+                segments.push({ points: currentSegment, isHighImpact: currentType });
+
+                // Merge start/end if track loops with same type
+                if (segments.length > 1 && segments[0].isHighImpact === segments[segments.length - 1].isHighImpact) {
+                    segments[0].points = segments[segments.length - 1].points.concat(segments[0].points.slice(1));
+                    segments.pop();
+                }
 
                 segments.forEach(seg => {
-                    if (seg.length < 2) return;
-                    ctx.beginPath();
-                    ctx.moveTo(seg[0].x, seg[0].y);
-                    for (let j = 1; j < seg.length; j++) ctx.lineTo(seg[j].x, seg[j].y);
-                    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1 / metersPerPixel; ctx.stroke();
+                    let pts = seg.points;
+                    if (pts.length < 2) return;
 
-                    ctx.beginPath();
-                    ctx.moveTo(seg[0].x + seg[0].nx * (0.5 / metersPerPixel), seg[0].y + seg[0].ny * (0.5 / metersPerPixel));
-                    for (let j = 1; j < seg.length; j++) ctx.lineTo(seg[j].x + seg[j].nx * (0.5 / metersPerPixel), seg[j].y + seg[j].ny * (0.5 / metersPerPixel));
-                    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.2 / metersPerPixel; ctx.stroke();
+                    if (seg.isHighImpact) {
+                        // High-Energy Absorption Zone (Multi-layered Tire Barrier + TecPro Insert Belt)
+
+                        // 1. Thick dark rubber base (Tire stacks)
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x, pts[0].y);
+                        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+                        ctx.strokeStyle = '#0f172a'; // Deep tire black
+                        ctx.lineWidth = 3 / metersPerPixel; // 3 meters deep tire wall
+                        ctx.lineCap = 'butt';
+                        ctx.stroke();
+
+                        // 2. TecPro red/white energy absorption belt on the track-facing side
+                        // Shift inward by 1.5m so it sits on the face of the tire barrier
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x - pts[0].nx * (1.5 / metersPerPixel), pts[0].y - pts[0].ny * (1.5 / metersPerPixel));
+                        for (let j = 1; j < pts.length; j++) {
+                            ctx.lineTo(pts[j].x - pts[j].nx * (1.5 / metersPerPixel), pts[j].y - pts[j].ny * (1.5 / metersPerPixel));
+                        }
+                        ctx.strokeStyle = '#ef4444'; // Red block
+                        ctx.lineWidth = 1 / metersPerPixel;
+                        ctx.setLineDash([]);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x - pts[0].nx * (1.5 / metersPerPixel), pts[0].y - pts[0].ny * (1.5 / metersPerPixel));
+                        for (let j = 1; j < pts.length; j++) {
+                            ctx.lineTo(pts[j].x - pts[j].nx * (1.5 / metersPerPixel), pts[j].y - pts[j].ny * (1.5 / metersPerPixel));
+                        }
+                        ctx.strokeStyle = '#ffffff'; // White block
+                        ctx.setLineDash([3 / metersPerPixel, 3 / metersPerPixel]);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+
+                    } else {
+                        // Standard First Line of Defense: Guardrails / Concrete Wall
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x, pts[0].y);
+                        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+                        ctx.strokeStyle = '#94a3b8'; // Grey concrete/armco
+                        ctx.lineWidth = 1 / metersPerPixel;
+                        ctx.lineCap = 'butt';
+                        ctx.stroke();
+
+                        // Guardrail top ridge for visual fidelity
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0].x + pts[0].nx * (0.5 / metersPerPixel), pts[0].y + pts[0].ny * (0.5 / metersPerPixel));
+                        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x + pts[j].nx * (0.5 / metersPerPixel), pts[j].y + pts[j].ny * (0.5 / metersPerPixel));
+                        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                        ctx.lineWidth = 0.2 / metersPerPixel;
+                        ctx.stroke();
+                    }
                 });
             };
 
-            renderBarrierLine(trackData.leftBarrierLine);
-            renderBarrierLine(trackData.rightBarrierLine);
+            if (showBarriers) {
+                renderBarrierLine(trackData.leftBarrierLine);
+                renderBarrierLine(trackData.rightBarrierLine);
+            }
 
             // --- Render Pit Lane First (So main track seamlessly draws over the entry/exit points) ---
             if (trackData.pitLaneCenterline && trackData.pitLaneCenterline.length > 0) {
@@ -1349,27 +1399,6 @@
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = whiteLineThickness;
                 ctx.stroke();
-
-                // --- 5. Render Marshal Posts & Light Panels ---
-                if (trackData.marshalPosts && trackData.marshalPosts.length > 0) {
-                    trackData.marshalPosts.forEach(post => {
-                        let w = 2.5 / metersPerPixel;
-                        let offset = 0.5 / metersPerPixel; // Place perfectly behind the wall
-                        ctx.save();
-                        ctx.translate(post.x, post.y);
-                        let angle = Math.atan2(post.ny, post.nx);
-                        ctx.rotate(angle);
-
-                        // Orange FIA block (no longer red/white to avoid kerb confusion)
-                        ctx.fillStyle = '#f97316';
-                        ctx.fillRect(offset, -w / 2, w, w);
-
-                        ctx.fillStyle = '#3b82f6';
-                        let bp = post.isOuter ? w : -w;
-                        ctx.fillRect(offset + w / 4, bp, w / 2, w / 4);
-                        ctx.restore();
-                    });
-                }
 
                 // --- Render FIA Apex & Exit Kerbing ---
                 if (showKerbs && displayCorners) {
@@ -2044,6 +2073,8 @@
         // Real-time Visual Overlays Checkboxes
         document.getElementById('toggle-runoff').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-kerbs').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-verges').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-barriers').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-sectors').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-turns').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-nodes').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));

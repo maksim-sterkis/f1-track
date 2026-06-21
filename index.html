@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,1189 +11,1554 @@
             background-color: #0f172a;
             color: #f8fafc;
             font-family: ui-sans-serif, system-ui, sans-serif;
+            user-select: none;
         }
+
         /* Custom styles to prevent cursor twitching during drag */
         .grabbing {
             cursor: grabbing !important;
         }
+
         .grab {
             cursor: grab;
         }
     </style>
 </head>
+
 <body class="min-h-screen p-6 md:p-12">
-<div class="max-w-7xl mx-auto space-y-8">
-    <!-- Header -->
-    <header class="border-b border-slate-700 pb-4">
-        <h1 class="text-3xl font-bold tracking-tight text-white font-mono">Procedural Math Engine</h1>
-        <p class="text-slate-400 mt-1">Advanced track layout generator featuring uniform width ribbons, clean double-loop boundaries, interactive camera controls, and FIA-standard kerbing/run-offs.</p>
-    </header>
+    <div class="max-w-7xl mx-auto space-y-8">
+        <!-- Header -->
+        <header class="border-b border-slate-700 pb-4">
+            <h1 class="text-3xl font-bold tracking-tight text-white font-mono">Procedural Math Engine</h1>
+            <p class="text-slate-400 mt-1">Advanced track layout generator featuring uniform width ribbons, clean
+                double-loop boundaries, interactive camera controls, and FIA-standard kerbing/run-offs.</p>
+        </header>
 
-    <!-- Main Workspace -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Main Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-        <!-- Controls Sidebar (Left) -->
-        <div class="lg:col-span-5 bg-slate-800/50 border border-slate-700 p-6 rounded-xl space-y-6 max-h-[85vh] overflow-y-auto">
+            <!-- Controls Sidebar (Left) -->
+            <div
+                class="lg:col-span-5 bg-slate-800/50 border border-slate-700 p-6 rounded-xl space-y-6 max-h-[85vh] overflow-y-auto">
 
-            <!-- Generator Seed -->
-            <div class="space-y-2 border-b border-slate-700/50 pb-4">
-                <label for="seed-input" class="block text-sm font-semibold text-slate-200">Generator Seed</label>
-                <input type="text" id="seed-input" value="Zandvoort2026" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Generator Seed -->
+                <div class="space-y-2 border-b border-slate-700/50 pb-4">
+                    <label for="seed-input" class="block text-sm font-semibold text-slate-200">Generator Seed</label>
+                    <input type="text" id="seed-input" value="Zandvoort2026"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Section 1: Global Track Layout -->
+                <div class="space-y-4 border-b border-slate-700/50 pb-4">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">1. Global Variables</h2>
+
+                    <!-- Track Length (km) -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label for="length-slider" class="text-sm font-medium text-slate-300">Track Length (FIA: 3.5
+                                - 7.0)</label>
+                            <span id="length-val" class="text-sm text-blue-400 font-mono">5.0 km</span>
+                        </div>
+                        <input type="range" id="length-slider" min="3.5" max="7.0" step="0.1" value="5.0"
+                            class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Track Width -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label for="width-slider" class="text-sm font-medium text-slate-300">Track Width (FIA:
+                                12m+)</label>
+                            <span id="width-val" class="text-sm text-blue-400 font-mono">18m</span>
+                        </div>
+                        <input type="range" id="width-slider" min="12" max="30" step="1" value="18"
+                            class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Straightaway Bias (%) -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label for="straight-bias-slider" class="text-sm font-medium text-slate-300">Straightaway
+                                Bias (Min: 20%)</label>
+                            <span id="straight-bias-val" class="text-sm text-blue-400 font-mono">30%</span>
+                        </div>
+                        <input type="range" id="straight-bias-slider" min="20" max="80" step="5" value="30"
+                            class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Asymmetry -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label for="asymmetry-slider" class="text-sm font-medium text-slate-300">Base
+                                Asymmetry</label>
+                            <span id="asymmetry-val" class="text-sm text-blue-400 font-mono">Symmetric</span>
+                        </div>
+                        <input type="range" id="asymmetry-slider" min="-50" max="50" value="0"
+                            class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Direction Toggle -->
+                    <div class="space-y-2">
+                        <label for="direction-select" class="block text-sm font-medium text-slate-300">Track
+                            Direction</label>
+                        <select id="direction-select"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="CW" selected>Clockwise (CW)</option>
+                            <option value="CCW">Counter-Clockwise (CCW)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Section 2: Fractal Generation Passes -->
+                <div class="space-y-4 border-b border-slate-700/50 pb-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">2. Fractal Generation
+                            Passes</h2>
+                        <span id="passes-val" class="text-xs bg-blue-900 text-blue-200 px-2 py-1 rounded font-bold">3
+                            Passes</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Subsequent passes build upon previous boundaries using
+                        perpendicular displacement to fold the track.</p>
+
+                    <!-- Total Passes Slider -->
+                    <div class="space-y-2 pb-2">
+                        <input type="range" id="passes-slider" min="2" max="4" value="3"
+                            class="w-full accent-purple-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Dynamic Pass Node Sliders Injected Here -->
+                    <div id="dynamic-pass-container" class="space-y-4 pl-3 border-l-2 border-slate-700">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Section 3: Visual Overlays -->
+                <div class="space-y-3 pt-2">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">3. Visual Overlays</h2>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-runoff" class="text-sm font-medium text-slate-300">Show Run-Off Areas</label>
+                        <input type="checkbox" id="toggle-runoff" checked
+                            class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-kerbs" class="text-sm font-medium text-slate-300">Show FIA Kerbs</label>
+                        <input type="checkbox" id="toggle-kerbs" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-sectors" class="text-sm font-medium text-slate-300">Show Sectors
+                            (S1/S2/S3)</label>
+                        <input type="checkbox" id="toggle-sectors" checked
+                            class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-turns" class="text-sm font-medium text-slate-300">Show Turn Numbers</label>
+                        <input type="checkbox" id="toggle-turns" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="toggle-nodes" class="text-sm font-medium text-slate-300">Show Math Nodes</label>
+                        <input type="checkbox" id="toggle-nodes" class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button id="generate-btn"
+                    class="w-full py-3 mt-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors duration-200 shadow-lg shadow-blue-900/20">
+                    Generate Track Layout
+                </button>
             </div>
 
-            <!-- Section 1: Global Track Layout -->
-            <div class="space-y-4 border-b border-slate-700/50 pb-4">
-                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">1. Global Variables</h2>
-
-                <!-- Track Length (km) -->
-                <div class="space-y-2">
-                    <div class="flex justify-between">
-                        <label for="length-slider" class="text-sm font-medium text-slate-300">Track Length (FIA: 3.5 - 7.0)</label>
-                        <span id="length-val" class="text-sm text-blue-400 font-mono">5.0 km</span>
+            <!-- Output Visualizer (Right) -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <!-- Canvas Visualization -->
+                <div
+                    class="bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col items-center justify-center relative">
+                    <div class="w-full flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-slate-400 font-mono">2D Ribbon Viewport (Drag to Pan /
+                            Scroll to Zoom)</h3>
+                        <div id="stats-badge"
+                            class="text-xs bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1 rounded font-mono">
+                            Length: 5.00 km | Turns: 0
+                        </div>
                     </div>
-                    <input type="range" id="length-slider" min="3.5" max="7.0" step="0.1" value="5.0" class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
-                </div>
 
-                <!-- Track Width -->
-                <div class="space-y-2">
-                    <div class="flex justify-between">
-                        <label for="width-slider" class="text-sm font-medium text-slate-300">Track Width (FIA: 12m+)</label>
-                        <span id="width-val" class="text-sm text-blue-400 font-mono">18m</span>
+                    <!-- Viewport Canvas Container -->
+                    <div class="relative w-full h-[600px] bg-[#1e3f20] rounded-lg overflow-hidden border border-slate-800 grab"
+                        id="canvas-container">
+
+                        <!-- Floating Camera HUD -->
+                        <div
+                            class="absolute top-4 right-4 z-10 flex flex-col gap-2 bg-slate-950/80 p-2 rounded-lg border border-slate-800">
+                            <button id="camera-ruler"
+                                class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm"
+                                title="Toggle Ruler">📏</button>
+                            <div class="border-t border-slate-700 my-1"></div>
+                            <button id="camera-zoom-in"
+                                class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm"
+                                title="Zoom In">+</button>
+                            <button id="camera-zoom-out"
+                                class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm"
+                                title="Zoom Out">-</button>
+                            <button id="camera-reset"
+                                class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs"
+                                title="Reset Camera">Reset</button>
+                        </div>
+
+                        <canvas id="track-canvas" class="w-full h-full block"></canvas>
                     </div>
-                    <input type="range" id="width-slider" min="12" max="40" step="1" value="18" class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
-                </div>
 
-                <!-- Straightaway Bias (%) -->
-                <div class="space-y-2">
-                    <div class="flex justify-between">
-                        <label for="straight-bias-slider" class="text-sm font-medium text-slate-300">Straightaway Bias</label>
-                        <span id="straight-bias-val" class="text-sm text-blue-400 font-mono">30%</span>
+                    <!-- Informational Legend -->
+                    <div class="flex flex-wrap gap-x-6 gap-y-3 mt-4 text-xs text-slate-400 self-start w-full">
+                        <span class="flex items-center gap-1.5">
+                            <span
+                                class="w-3.5 h-3.5 bg-slate-700 border border-slate-500 inline-block rounded-sm"></span>
+                            Track Ribbon
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span
+                                class="w-3.5 h-3.5 bg-[#1e293b] border border-[#334155] inline-block rounded-sm"></span>
+                            Decel Buffer (Asphalt)
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span
+                                class="w-3.5 h-3.5 bg-[#a8a29e] border border-[#78716c] inline-block rounded-sm"></span>
+                            Gravel Trap (Aggregate)
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3.5 h-3.5 bg-red-500 border border-white inline-block rounded-sm"></span> FIA
+                            Kerbs
+                        </span>
+
+                        <span class="flex items-center gap-2 text-slate-200 font-bold ml-auto">
+                            🏁 S/F Grid
+                        </span>
+                        <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                            <span class="w-3 h-3 bg-purple-500 rounded-sm inline-block"></span> Sectors
+                        </span>
                     </div>
-                    <input type="range" id="straight-bias-slider" min="0" max="80" step="5" value="30" class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <!-- Asymmetry -->
-                <div class="space-y-2">
-                    <div class="flex justify-between">
-                        <label for="asymmetry-slider" class="text-sm font-medium text-slate-300">Base Asymmetry</label>
-                        <span id="asymmetry-val" class="text-sm text-blue-400 font-mono">Symmetric</span>
-                    </div>
-                    <input type="range" id="asymmetry-slider" min="-50" max="50" value="0" class="w-full accent-blue-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <!-- Direction Toggle -->
-                <div class="space-y-2">
-                    <label for="direction-select" class="block text-sm font-medium text-slate-300">Track Direction</label>
-                    <select id="direction-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="CW" selected>Clockwise (CW)</option>
-                        <option value="CCW">Counter-Clockwise (CCW)</option>
-                    </select>
                 </div>
             </div>
 
-            <!-- Section 2: Fractal Generation Passes -->
-            <div class="space-y-4 border-b border-slate-700/50 pb-4">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">2. Fractal Generation Passes</h2>
-                    <span id="passes-val" class="text-xs bg-blue-900 text-blue-200 px-2 py-1 rounded font-bold">3 Passes</span>
-                </div>
-                <p class="text-xs text-slate-500">Subsequent passes build upon previous boundaries using perpendicular displacement to fold the track.</p>
-
-                <!-- Total Passes Slider -->
-                <div class="space-y-2 pb-2">
-                    <input type="range" id="passes-slider" min="1" max="5" value="3" class="w-full accent-purple-500 bg-slate-700 h-2 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <!-- Dynamic Pass Node Sliders Injected Here -->
-                <div id="dynamic-pass-container" class="space-y-4 pl-3 border-l-2 border-slate-700">
-                    <!-- Populated by JS -->
-                </div>
-            </div>
-
-            <!-- Section 3: Visual Overlays -->
-            <div class="space-y-3 pt-2">
-                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">3. Visual Overlays</h2>
-                <div class="flex items-center justify-between">
-                    <label for="toggle-runoff" class="text-sm font-medium text-slate-300">Show Run-Off Areas</label>
-                    <input type="checkbox" id="toggle-runoff" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
-                </div>
-                <div class="flex items-center justify-between">
-                    <label for="toggle-kerbs" class="text-sm font-medium text-slate-300">Show FIA Kerbs</label>
-                    <input type="checkbox" id="toggle-kerbs" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
-                </div>
-                <div class="flex items-center justify-between">
-                    <label for="toggle-sectors" class="text-sm font-medium text-slate-300">Show Sectors (S1/S2/S3)</label>
-                    <input type="checkbox" id="toggle-sectors" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
-                </div>
-                <div class="flex items-center justify-between">
-                    <label for="toggle-turns" class="text-sm font-medium text-slate-300">Show Turn Numbers</label>
-                    <input type="checkbox" id="toggle-turns" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
-                </div>
-                <div class="flex items-center justify-between">
-                    <label for="toggle-nodes" class="text-sm font-medium text-slate-300">Show Math Nodes</label>
-                    <input type="checkbox" id="toggle-nodes" class="accent-blue-500 w-4 h-4 cursor-pointer">
-                </div>
-            </div>
-
-            <!-- Action Button -->
-            <button id="generate-btn" class="w-full py-3 mt-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors duration-200 shadow-lg shadow-blue-900/20">
-                Generate Track Layout
-            </button>
         </div>
-
-        <!-- Output Visualizer (Right) -->
-        <div class="lg:col-span-7 flex flex-col gap-6">
-            <!-- Canvas Visualization -->
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-6 flex flex-col items-center justify-center relative">
-                <div class="w-full flex justify-between items-center mb-4">
-                    <h3 class="text-sm font-semibold text-slate-400 font-mono">2D Ribbon Viewport (Drag to Pan / Scroll to Zoom)</h3>
-                    <div id="stats-badge" class="text-xs bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1 rounded font-mono">
-                        Length: 5.00 km | Turns: 0
-                    </div>
-                </div>
-
-                <!-- Viewport Canvas Container -->
-                <div class="relative w-full h-[600px] bg-[#1e3f20] rounded-lg overflow-hidden border border-slate-800 grab" id="canvas-container">
-
-                    <!-- Floating Camera HUD -->
-                    <div class="absolute top-4 right-4 z-10 flex flex-col gap-2 bg-slate-950/80 p-2 rounded-lg border border-slate-800">
-                        <button id="camera-ruler" class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm" title="Toggle Ruler">📏</button>
-                        <div class="border-t border-slate-700 my-1"></div>
-                        <button id="camera-zoom-in" class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm" title="Zoom In">+</button>
-                        <button id="camera-zoom-out" class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm" title="Zoom Out">-</button>
-                        <button id="camera-reset" class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs" title="Reset Camera">Reset</button>
-                    </div>
-
-                    <canvas id="track-canvas" class="w-full h-full block"></canvas>
-                </div>
-
-                <!-- Informational Legend -->
-                <div class="flex flex-wrap gap-x-6 gap-y-3 mt-4 text-xs text-slate-400 self-start w-full">
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-slate-700 border border-slate-500 inline-block rounded-sm"></span> Track Ribbon
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-[#1e293b] border border-[#334155] inline-block rounded-sm"></span> Decel Buffer (Asphalt)
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-[#a8a29e] border border-[#78716c] inline-block rounded-sm"></span> Gravel Trap (Aggregate)
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-red-500 border border-white inline-block rounded-sm"></span> FIA Kerbs
-                    </span>
-
-                    <span class="flex items-center gap-2 text-slate-200 font-bold ml-auto">
-                        🏁 S/F Grid
-                    </span>
-                    <span class="flex items-center gap-1.5 text-slate-200 font-bold">
-                        <span class="w-3 h-3 bg-purple-500 rounded-sm inline-block"></span> Sectors
-                    </span>
-                </div>
-            </div>
-        </div>
-
     </div>
-</div>
 
-<script>
-    // --- Deterministic Pseudo-Random Number Generator (PRNG) ---
-    function cyrb128(str) {
-        let h1 = 1779033703, h2 = 3024734165, h3 = 3362453659, h4 = 502494843;
-        for (let i = 0, k; i < str.length; i++) {
-            k = str.charCodeAt(i);
-            h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
-            h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
-            h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
-            h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
-        }
-        h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
-        h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
-        h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
-        h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
-        return [(h1^h2^h3^h4)>>>0, (h2^h1)>>>0, (h3^h1)>>>0, (h4^h1)>>>0];
-    }
-
-    function mulberry32(a) {
-        return function() {
-            let t = a += 0x6D2B79F5;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        }
-    }
-
-    function getPRNG(seedString) {
-        const seedData = cyrb128(seedString);
-        return mulberry32(seedData[0]);
-    }
-
-    // --- Math: Centripetal Catmull-Rom Spline ---
-    function centripetalCR(p0, p1, p2, p3, t) {
-        const alpha = 0.5; // 0.5 designates centripetal behavior
-
-        function getT(t_val, ptA, ptB) {
-            const a = Math.pow(ptB.x - ptA.x, 2) + Math.pow(ptB.y - ptA.y, 2);
-            const b = Math.pow(a, alpha * 0.5);
-            return t_val + (b || 1e-4);
+    <script>
+        // --- Deterministic Pseudo-Random Number Generator (PRNG) ---
+        function cyrb128(str) {
+            let h1 = 1779033703, h2 = 3024734165, h3 = 3362453659, h4 = 502494843;
+            for (let i = 0, k; i < str.length; i++) {
+                k = str.charCodeAt(i);
+                h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+                h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+                h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+                h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+            }
+            h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+            h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+            h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+            h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+            return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
         }
 
-        const t0 = 0.0;
-        const t1 = getT(t0, p0, p1);
-        const t2 = getT(t1, p1, p2);
-        const t3 = getT(t2, p2, p3);
-
-        const t_ = t1 + t * (t2 - t1);
-
-        const A1x = ((t1 - t_) / (t1 - t0)) * p0.x + ((t_ - t0) / (t1 - t0)) * p1.x;
-        const A1y = ((t1 - t_) / (t1 - t0)) * p0.y + ((t_ - t0) / (t1 - t0)) * p1.y;
-
-        const A2x = ((t2 - t_) / (t2 - t1)) * p1.x + ((t_ - t1) / (t2 - t1)) * p2.x;
-        const A2y = ((t2 - t_) / (t2 - t1)) * p1.y + ((t_ - t1) / (t2 - t1)) * p2.y;
-
-        const A3x = ((t3 - t_) / (t3 - t2)) * p2.x + ((t_ - t2) / (t3 - t2)) * p3.x;
-        const A3y = ((t3 - t_) / (t3 - t2)) * p2.y + ((t_ - t2) / (t3 - t2)) * p3.y;
-
-        const B1x = ((t2 - t_) / (t2 - t0)) * A1x + ((t_ - t0) / (t2 - t0)) * A2x;
-        const B1y = ((t2 - t_) / (t2 - t0)) * A1y + ((t_ - t0) / (t2 - t0)) * A2y;
-
-        const B2x = ((t3 - t_) / (t3 - t1)) * A2x + ((t_ - t1) / (t3 - t1)) * A3x;
-        const B2y = ((t3 - t_) / (t3 - t1)) * A2y + ((t_ - t1) / (t3 - t1)) * A3y;
-
-        const Cx = ((t2 - t_) / (t2 - t1)) * B1x + ((t_ - t1) / (t2 - t1)) * B2x;
-        const Cy = ((t2 - t_) / (t2 - t1)) * B1y + ((t_ - t1) / (t2 - t1)) * B2y;
-
-        return { x: Cx, y: Cy };
-    }
-
-    // Converts Raw Nodes into full geometric Track Data with Ribbons and Corners
-    function processNodesIntoTrack(rawNodes, desiredLengthKm, trackWidth, direction) {
-        const centerline = [];
-        const segmentsResolution = 40;
-
-        // Ensure CW direction standard for math processing
-        let sumEdge = 0;
-        for (let i = 0; i < rawNodes.length; i++) {
-            const p1 = rawNodes[i];
-            const p2 = rawNodes[(i + 1) % rawNodes.length];
-            sumEdge += (p2.x - p1.x) * (p2.y + p1.y);
-        }
-        if (sumEdge < 0) rawNodes.reverse(); // Force consistent looping
-
-        // Subdivide with Catmull-Rom
-        for (let i = 0; i < rawNodes.length; i++) {
-            const p0 = rawNodes[(i - 1 + rawNodes.length) % rawNodes.length];
-            const p1 = rawNodes[i];
-            const p2 = rawNodes[(i + 1) % rawNodes.length];
-            const p3 = rawNodes[(i + 2) % rawNodes.length];
-
-            for (let step = 0; step < segmentsResolution; step++) {
-                const t = step / segmentsResolution;
-                centerline.push(centripetalCR(p0, p1, p2, p3, t));
+        function mulberry32(a) {
+            return function () {
+                let t = a += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
             }
         }
 
-        const numPts = centerline.length;
+        function getPRNG(seedString) {
+            const seedData = cyrb128(seedString);
+            return mulberry32(seedData[0]);
+        }
 
-        // --- Modest Laplacian Centerline Smoothing ---
-        const smoothingIterations = 8;
-        for (let pass = 0; pass < smoothingIterations; pass++) {
-            const nextCenterline = [];
-            for (let i = 0; i < numPts; i++) {
-                const prev = centerline[(i - 1 + numPts) % numPts];
-                const curr = centerline[i];
-                const next = centerline[(i + 1) % numPts];
+        // --- Math: Centripetal Catmull-Rom Spline ---
+        function centripetalCR(p0, p1, p2, p3, t) {
+            const alpha = 0.5; // 0.5 designates centripetal behavior
 
-                nextCenterline.push({
-                    x: curr.x * 0.5 + prev.x * 0.25 + next.x * 0.25,
-                    y: curr.y * 0.5 + prev.y * 0.25 + next.y * 0.25
-                });
+            function getT(t_val, ptA, ptB) {
+                const a = Math.pow(ptB.x - ptA.x, 2) + Math.pow(ptB.y - ptA.y, 2);
+                const b = Math.pow(a, alpha * 0.5);
+                return t_val + (b || 1e-4);
             }
-            for (let i = 0; i < numPts; i++) {
-                centerline[i] = nextCenterline[i];
+
+            const t0 = 0.0;
+            const t1 = getT(t0, p0, p1);
+            const t2 = getT(t1, p1, p2);
+            const t3 = getT(t2, p2, p3);
+
+            const t_ = t1 + t * (t2 - t1);
+
+            const A1x = ((t1 - t_) / (t1 - t0)) * p0.x + ((t_ - t0) / (t1 - t0)) * p1.x;
+            const A1y = ((t1 - t_) / (t1 - t0)) * p0.y + ((t_ - t0) / (t1 - t0)) * p1.y;
+
+            const A2x = ((t2 - t_) / (t2 - t1)) * p1.x + ((t_ - t1) / (t2 - t1)) * p2.x;
+            const A2y = ((t2 - t_) / (t2 - t1)) * p1.y + ((t_ - t1) / (t2 - t1)) * p2.y;
+
+            const A3x = ((t3 - t_) / (t3 - t2)) * p2.x + ((t_ - t2) / (t3 - t2)) * p3.x;
+            const A3y = ((t3 - t_) / (t3 - t2)) * p2.y + ((t_ - t2) / (t3 - t2)) * p3.y;
+
+            const B1x = ((t2 - t_) / (t2 - t0)) * A1x + ((t_ - t0) / (t2 - t0)) * A2x;
+            const B1y = ((t2 - t_) / (t2 - t0)) * A1y + ((t_ - t0) / (t2 - t0)) * A2y;
+
+            const B2x = ((t3 - t_) / (t3 - t1)) * A2x + ((t_ - t1) / (t3 - t1)) * A3x;
+            const B2y = ((t3 - t_) / (t3 - t1)) * A2y + ((t_ - t1) / (t3 - t1)) * A3y;
+
+            const Cx = ((t2 - t_) / (t2 - t1)) * B1x + ((t_ - t1) / (t2 - t1)) * B2x;
+            const Cy = ((t2 - t_) / (t2 - t1)) * B1y + ((t_ - t1) / (t2 - t1)) * B2y;
+
+            return { x: Cx, y: Cy };
+        }
+
+        // Converts Raw Nodes into full geometric Track Data with Ribbons and Corners
+        function processNodesIntoTrack(rawNodes, desiredLengthKm, trackWidth, direction) {
+            const centerline = [];
+            const segmentsResolution = Math.max(20, Math.floor(2000 / rawNodes.length));
+
+            // Ensure CW direction standard for math processing
+            let sumEdge = 0;
+            for (let i = 0; i < rawNodes.length; i++) {
+                const p1 = rawNodes[i];
+                const p2 = rawNodes[(i + 1) % rawNodes.length];
+                sumEdge += (p2.x - p1.x) * (p2.y + p1.y);
             }
-        }
+            if (sumEdge < 0) rawNodes.reverse(); // Force consistent looping
 
-        // Physical World Scaling
-        let pixelLength = 0;
-        for (let i = 0; i < numPts; i++) {
-            const p1 = centerline[i];
-            const p2 = centerline[(i + 1) % numPts];
-            pixelLength += Math.hypot(p2.x - p1.x, p2.y - p1.y);
-        }
+            // Subdivide with Catmull-Rom
+            for (let i = 0; i < rawNodes.length; i++) {
+                const p0 = rawNodes[(i - 1 + rawNodes.length) % rawNodes.length];
+                const p1 = rawNodes[i];
+                const p2 = rawNodes[(i + 1) % rawNodes.length];
+                const p3 = rawNodes[(i + 2) % rawNodes.length];
 
-        const targetLengthMeters = desiredLengthKm * 1000;
-        const metersPerPixel = targetLengthMeters / pixelLength;
-        const scaledTrackWidth = trackWidth / metersPerPixel;
-
-        // Curvature Analysis
-        const curvatures = [];
-        const kStep = 6;
-        for (let i = 0; i < numPts; i++) {
-            const prev = centerline[(i - kStep + numPts) % numPts];
-            const curr = centerline[i];
-            const next = centerline[(i + kStep) % numPts];
-
-            const v1 = { x: curr.x - prev.x, y: curr.y - prev.y };
-            const v2 = { x: next.x - curr.x, y: next.y - curr.y };
-
-            const cross = v1.x * v2.y - v1.y * v2.x;
-            const dot = v1.x * v2.x + v1.y * v2.y;
-            curvatures.push(Math.atan2(cross, dot));
-        }
-
-        const smoothedCurvatures = [];
-        const smoothWindow = 6;
-        for (let i = 0; i < numPts; i++) {
-            let sum = 0;
-            for (let w = -smoothWindow; w <= smoothWindow; w++) {
-                sum += curvatures[(i + w + numPts) % numPts];
-            }
-            smoothedCurvatures.push(sum / (smoothWindow * 2 + 1));
-        }
-
-        // Generate Physical Boundaries
-        const leftBoundary = [];
-        const rightBoundary = [];
-
-        for (let i = 0; i < numPts; i++) {
-            const prev = centerline[(i - 2 + numPts) % numPts];
-            const next = centerline[(i + 2) % numPts];
-
-            let tx = next.x - prev.x;
-            let ty = next.y - prev.y;
-            const dist = Math.hypot(tx, ty);
-            tx = dist === 0 ? 0 : tx / dist;
-            ty = dist === 0 ? 0 : ty / dist;
-
-            // rx, ry is the Right Normal (pointing right of travel direction)
-            const rx = -ty;
-            const ry = tx;
-
-            // lx, ly is the Left Normal (pointing left of travel direction)
-            const lx = ty;
-            const ly = -tx;
-
-            const halfWidth = scaledTrackWidth / 2;
-
-            leftBoundary.push({ x: centerline[i].x + lx * halfWidth, y: centerline[i].y + ly * halfWidth, nx: lx, ny: ly });
-            rightBoundary.push({ x: centerline[i].x + rx * halfWidth, y: centerline[i].y + ry * halfWidth, nx: rx, ny: ry });
-        }
-
-        // Tie Control Nodes to Boundary Metrics
-        rawNodes.forEach((node, i) => {
-            const centerlineIdx = Math.floor((i / rawNodes.length) * numPts) % numPts;
-
-            // CCW or CW, Left turn is negative curvature, Right turn is positive curvature
-            const isLeftTurn = smoothedCurvatures[centerlineIdx] < 0;
-            const halfWidth = scaledTrackWidth / 2;
-
-            node.nx = leftBoundary[centerlineIdx].nx;
-            node.ny = leftBoundary[centerlineIdx].ny;
-
-            if (isLeftTurn) {
-                // Left Turn: Inside is left boundary, outside is right boundary
-                node.innerX = node.x + leftBoundary[centerlineIdx].nx * halfWidth;
-                node.innerY = node.y + leftBoundary[centerlineIdx].ny * halfWidth;
-                node.outerX = node.x + rightBoundary[centerlineIdx].nx * halfWidth;
-                node.outerY = node.y + rightBoundary[centerlineIdx].ny * halfWidth;
-            } else {
-                // Right Turn: Inside is right boundary, outside is left boundary
-                node.innerX = node.x + rightBoundary[centerlineIdx].nx * halfWidth;
-                node.innerY = node.y + rightBoundary[centerlineIdx].ny * halfWidth;
-                node.outerX = node.x + leftBoundary[centerlineIdx].nx * halfWidth;
-                node.outerY = node.y + leftBoundary[centerlineIdx].ny * halfWidth;
-            }
-        });
-
-        // Corner Apex Peak Detection
-        const corners = [];
-        const apexNeighborhood = 22;
-        const baselineCurveThreshold = 0.055;
-
-        for (let i = 0; i < numPts; i++) {
-            const currentVal = Math.abs(smoothedCurvatures[i]);
-            if (currentVal < baselineCurveThreshold) continue;
-
-            let isApexPeak = true;
-            for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
-                const neighborIndex = (i + offset + numPts) % numPts;
-                if (Math.abs(smoothedCurvatures[neighborIndex]) > currentVal) {
-                    isApexPeak = false;
-                    break;
+                for (let step = 0; step < segmentsResolution; step++) {
+                    const t = step / segmentsResolution;
+                    centerline.push(centripetalCR(p0, p1, p2, p3, t));
                 }
             }
 
-            if (isApexPeak) {
-                const isDup = corners.some(corner => {
-                    const dist = Math.abs(corner.index - i);
-                    return Math.min(dist, numPts - dist) < apexNeighborhood;
-                });
+            const numPts = centerline.length;
 
-                if (!isDup) {
-                    const isLeftTurn = smoothedCurvatures[i] < 0;
-                    const outerBoundaryPt = isLeftTurn ? rightBoundary[i] : leftBoundary[i];
+            // --- Modest Laplacian Centerline Smoothing ---
+            const smoothingIterations = 8;
+            for (let pass = 0; pass < smoothingIterations; pass++) {
+                const nextCenterline = [];
+                for (let i = 0; i < numPts; i++) {
+                    const prev = centerline[(i - 1 + numPts) % numPts];
+                    const curr = centerline[i];
+                    const next = centerline[(i + 1) % numPts];
 
-                    corners.push({
-                        index: i,
-                        coord: centerline[i],
-                        nx: outerBoundaryPt.nx,
-                        ny: outerBoundaryPt.ny,
-                        curvature: smoothedCurvatures[i],
-                        direction: isLeftTurn ? 'Left' : 'Right'
+                    nextCenterline.push({
+                        x: curr.x * 0.5 + prev.x * 0.25 + next.x * 0.25,
+                        y: curr.y * 0.5 + prev.y * 0.25 + next.y * 0.25
                     });
                 }
-            }
-        }
-        corners.sort((a, b) => a.index - b.index);
-
-        // --- FIA Start/Finish Logic & T1 Geometry Enforcement ---
-        let bestT1Index = 0;
-        let sfIndex = 0;
-        let maxScore = -1;
-
-        if (corners.length > 1) {
-            for (let i = 0; i < corners.length; i++) {
-                const c1 = corners[i];
-                const c2 = corners[(i + 1) % corners.length];
-
-                let straightDistPts = (c2.index - c1.index + numPts) % numPts;
-                let straightDistMeters = straightDistPts * (pixelLength / numPts) * metersPerPixel;
-
-                // Identify Candidate T1 based on traversal direction
-                let t1Candidate = direction === 'CCW' ? c1 : c2;
-
-                // FIA Geometry Analysis for T1 candidate
-                let sumAngle = 0;
-                let lookAround = 15;
-                for(let j = -lookAround; j <= lookAround; j++) {
-                    sumAngle += curvatures[(t1Candidate.index + j + numPts) % numPts];
+                for (let i = 0; i < numPts; i++) {
+                    centerline[i] = nextCenterline[i];
                 }
-                let angleDeg = Math.abs(sumAngle) * (180 / Math.PI);
+            }
 
-                // Approximate physical radius: r = arc_length / theta
-                let arcLengthMeters = (lookAround * 2) * (pixelLength / numPts) * metersPerPixel;
-                let radiusMeters = sumAngle !== 0 ? arcLengthMeters / Math.abs(sumAngle) : 9999;
+            // Physical World Scaling
+            let pixelLength = 0;
+            for (let i = 0; i < numPts; i++) {
+                const p1 = centerline[i];
+                const p2 = centerline[(i + 1) % numPts];
+                pixelLength += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            }
 
-                // FIA Rule: Turn 1 must have > 45 degrees change, < 300m radius
-                let meetsFIA = (angleDeg >= 45 && radiusMeters <= 300);
+            const targetLengthMeters = desiredLengthKm * 1000;
+            const metersPerPixel = targetLengthMeters / pixelLength;
+            const scaledTrackWidth = trackWidth / metersPerPixel;
 
-                // Score candidate: Heavily prioritize FIA compliance, tie-break with straight length
-                let score = straightDistMeters;
-                if (meetsFIA) score += 100000;
+            // Curvature Analysis
+            const curvatures = [];
+            const kStep = 6;
+            for (let i = 0; i < numPts; i++) {
+                const prev = centerline[(i - kStep + numPts) % numPts];
+                const curr = centerline[i];
+                const next = centerline[(i + kStep) % numPts];
 
-                if (score > maxScore) {
-                    maxScore = score;
-                    bestT1Index = t1Candidate.index;
+                const v1 = { x: curr.x - prev.x, y: curr.y - prev.y };
+                const v2 = { x: next.x - curr.x, y: next.y - curr.y };
 
-                    // FIA Rule: Place S/F 250m before the corner
-                    let pixelsPerPt = pixelLength / numPts;
-                    let sfDistancePts = (250 / metersPerPixel) / pixelsPerPt;
+                const cross = v1.x * v2.y - v1.y * v2.x;
+                const dot = v1.x * v2.x + v1.y * v2.y;
+                curvatures.push(Math.atan2(cross, dot));
+            }
 
-                    // Prevent S/F from overlapping previous corner if straight is unusually short
-                    let actualSfPts = Math.min(sfDistancePts, straightDistPts * 0.8);
+            const smoothedCurvatures = [];
+            const smoothWindow = 6;
+            for (let i = 0; i < numPts; i++) {
+                let sum = 0;
+                for (let w = -smoothWindow; w <= smoothWindow; w++) {
+                    sum += curvatures[(i + w + numPts) % numPts];
+                }
+                smoothedCurvatures.push(sum / (smoothWindow * 2 + 1));
+            }
+
+            // Generate Physical Boundaries
+            const leftBoundary = [];
+            const rightBoundary = [];
+
+            for (let i = 0; i < numPts; i++) {
+                const prev = centerline[(i - 2 + numPts) % numPts];
+                const next = centerline[(i + 2) % numPts];
+
+                let tx = next.x - prev.x;
+                let ty = next.y - prev.y;
+                const dist = Math.hypot(tx, ty);
+                tx = dist === 0 ? 0 : tx / dist;
+                ty = dist === 0 ? 0 : ty / dist;
+
+                // rx, ry is the Right Normal (pointing right of travel direction)
+                const rx = -ty;
+                const ry = tx;
+
+                // lx, ly is the Left Normal (pointing left of travel direction)
+                const lx = ty;
+                const ly = -tx;
+
+                const halfWidth = scaledTrackWidth / 2;
+
+                leftBoundary.push({ x: centerline[i].x + lx * halfWidth, y: centerline[i].y + ly * halfWidth, nx: lx, ny: ly });
+                rightBoundary.push({ x: centerline[i].x + rx * halfWidth, y: centerline[i].y + ry * halfWidth, nx: rx, ny: ry });
+            }
+
+            // Tie Control Nodes to Boundary Metrics
+            rawNodes.forEach((node, i) => {
+                const centerlineIdx = Math.floor((i / rawNodes.length) * numPts) % numPts;
+
+                // CCW or CW, Left turn is negative curvature, Right turn is positive curvature
+                const isLeftTurn = smoothedCurvatures[centerlineIdx] < 0;
+                const halfWidth = scaledTrackWidth / 2;
+
+                node.nx = leftBoundary[centerlineIdx].nx;
+                node.ny = leftBoundary[centerlineIdx].ny;
+
+                if (isLeftTurn) {
+                    // Left Turn: Inside is left boundary, outside is right boundary
+                    node.innerX = node.x + leftBoundary[centerlineIdx].nx * halfWidth;
+                    node.innerY = node.y + leftBoundary[centerlineIdx].ny * halfWidth;
+                    node.outerX = node.x + rightBoundary[centerlineIdx].nx * halfWidth;
+                    node.outerY = node.y + rightBoundary[centerlineIdx].ny * halfWidth;
+                } else {
+                    // Right Turn: Inside is right boundary, outside is left boundary
+                    node.innerX = node.x + rightBoundary[centerlineIdx].nx * halfWidth;
+                    node.innerY = node.y + rightBoundary[centerlineIdx].ny * halfWidth;
+                    node.outerX = node.x + leftBoundary[centerlineIdx].nx * halfWidth;
+                    node.outerY = node.y + leftBoundary[centerlineIdx].ny * halfWidth;
+                }
+            });
+
+            // Corner Apex Peak Detection
+            const corners = [];
+            const apexNeighborhood = 22;
+            const baselineCurveThreshold = 0.055;
+
+            for (let i = 0; i < numPts; i++) {
+                const currentVal = Math.abs(smoothedCurvatures[i]);
+                if (currentVal < baselineCurveThreshold) continue;
+
+                let isApexPeak = true;
+                for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
+                    const neighborIndex = (i + offset + numPts) % numPts;
+                    if (Math.abs(smoothedCurvatures[neighborIndex]) > currentVal) {
+                        isApexPeak = false;
+                        break;
+                    }
+                }
+
+                if (isApexPeak) {
+                    const isDup = corners.some(corner => {
+                        const dist = Math.abs(corner.index - i);
+                        return Math.min(dist, numPts - dist) < apexNeighborhood;
+                    });
+
+                    if (!isDup) {
+                        const isLeftTurn = smoothedCurvatures[i] < 0;
+                        const outerSide = isLeftTurn ? 'right' : 'left';
+                        const outerBoundaryPt = isLeftTurn ? rightBoundary[i] : leftBoundary[i];
+
+                        corners.push({
+                            index: i,
+                            coord: centerline[i],
+                            nx: outerBoundaryPt.nx,
+                            ny: outerBoundaryPt.ny,
+                            curvature: smoothedCurvatures[i],
+                            direction: isLeftTurn ? 'Left' : 'Right',
+                            outerSide: outerSide
+                        });
+                    }
+                }
+            }
+            corners.sort((a, b) => a.index - b.index);
+
+            // --- FIA Start/Finish Logic & T1 Geometry Enforcement ---
+            let bestT1Index = 0;
+            let sfIndex = 0;
+            let maxScore = -1;
+
+            if (corners.length > 1) {
+                for (let i = 0; i < corners.length; i++) {
+                    const c1 = corners[i];
+                    const c2 = corners[(i + 1) % corners.length];
+
+                    let straightDistPts = (c2.index - c1.index + numPts) % numPts;
+                    let straightDistMeters = straightDistPts * (pixelLength / numPts) * metersPerPixel;
+
+                    // Identify Candidate T1 based on traversal direction
+                    let t1Candidate = direction === 'CCW' ? c1 : c2;
+
+                    // FIA Geometry Analysis for T1 candidate
+                    let sumAngle = 0;
+                    let lookAround = 15;
+                    for (let j = -lookAround; j <= lookAround; j++) {
+                        sumAngle += curvatures[(t1Candidate.index + j + numPts) % numPts];
+                    }
+                    let angleDeg = Math.abs(sumAngle) * (180 / Math.PI);
+
+                    // Approximate physical radius: r = arc_length / theta
+                    let arcLengthMeters = (lookAround * 2) * (pixelLength / numPts) * metersPerPixel;
+                    let radiusMeters = sumAngle !== 0 ? arcLengthMeters / Math.abs(sumAngle) : 9999;
+
+                    // FIA Rule: Turn 1 must have > 45 degrees change, < 300m radius
+                    let meetsFIA = (angleDeg >= 45 && radiusMeters <= 300);
+
+                    // Score candidate: Heavily prioritize FIA compliance, tie-break with straight length
+                    let score = straightDistMeters;
+                    if (meetsFIA) score += 100000;
+
+                    if (score > maxScore) {
+                        maxScore = score;
+                        bestT1Index = t1Candidate.index;
+
+                        // FIA Rule: Place S/F 250m before the corner
+                        let pixelsPerPt = pixelLength / numPts;
+                        let sfDistancePts = (250 / metersPerPixel) / pixelsPerPt;
+
+                        // Prevent S/F from overlapping previous corner if straight is unusually short
+                        let actualSfPts = Math.min(sfDistancePts, straightDistPts * 0.8);
+
+                        if (direction === 'CCW') {
+                            sfIndex = Math.floor((bestT1Index + actualSfPts) % numPts);
+                        } else {
+                            sfIndex = Math.floor((bestT1Index - actualSfPts + numPts) % numPts);
+                        }
+                    }
+                }
+            } else if (corners.length === 1) {
+                bestT1Index = corners[0].index;
+                sfIndex = (bestT1Index + Math.floor(numPts / 2)) % numPts;
+            }
+
+            // Re-index corners so Turn 1 is the first corner AFTER the S/F line
+            if (corners.length > 0) {
+                let t1ArrayIdx = 0;
+                let minDistToT1 = Infinity;
+
+                for (let i = 0; i < corners.length; i++) {
+                    let distToCorner;
+                    if (direction === 'CCW') {
+                        distToCorner = (sfIndex - corners[i].index + numPts) % numPts;
+                    } else {
+                        distToCorner = (corners[i].index - sfIndex + numPts) % numPts;
+                    }
+
+                    if (distToCorner > 0 && distToCorner < minDistToT1) {
+                        minDistToT1 = distToCorner;
+                        t1ArrayIdx = i;
+                    }
+                }
+
+                // Shift array and reverse traversal if CCW
+                let reorderedCorners = [];
+                if (direction === 'CCW') {
+                    for (let i = 0; i < corners.length; i++) {
+                        let idx = (t1ArrayIdx - i + corners.length) % corners.length;
+                        let c = { ...corners[idx] };
+                        c.direction = c.direction === 'Left' ? 'Right' : 'Left';
+                        c.outerSide = c.outerSide === 'left' ? 'right' : 'left';
+                        let newOuterPt = c.outerSide === 'right' ? rightBoundary[c.index] : leftBoundary[c.index];
+                        c.nx = newOuterPt.nx;
+                        c.ny = newOuterPt.ny;
+                        c.curvature = -c.curvature;
+                        reorderedCorners.push(c);
+                    }
+                } else {
+                    reorderedCorners = [...corners.slice(t1ArrayIdx), ...corners.slice(0, t1ArrayIdx)];
+                }
+                corners.length = 0;
+                corners.push(...reorderedCorners);
+            }
+
+            // --- Generate Pit Lane Path ---
+            const pitLaneCenterline = [];
+            if (sfIndex !== undefined) {
+                const pitEntryDistMeters = 300;
+                const pitExitDistMeters = 200;
+
+                let ptsPerMeter = 1 / ((pixelLength / numPts) * metersPerPixel);
+                let entryOffsetPts = Math.floor(pitEntryDistMeters * ptsPerMeter);
+                let exitOffsetPts = Math.floor(pitExitDistMeters * ptsPerMeter);
+
+                // 2. Route Pit Exit Past Turn 1
+                if (corners.length > 0) {
+                    let t1DistPts = direction === 'CCW' ? (sfIndex - corners[0].index + numPts) % numPts : (corners[0].index - sfIndex + numPts) % numPts;
+                    let t1DistMeters = t1DistPts / ptsPerMeter;
+                    if (pitExitDistMeters >= t1DistMeters - 100) {
+                        exitOffsetPts = Math.floor((t1DistMeters + 100) * ptsPerMeter); // Merge safely after T1
+                    }
+                }
+
+                let entryIdx, exitIdx;
+                if (direction === 'CCW') {
+                    entryIdx = (sfIndex + entryOffsetPts) % numPts;
+                    exitIdx = (sfIndex - exitOffsetPts + numPts) % numPts;
+                } else {
+                    entryIdx = (sfIndex - entryOffsetPts + numPts) % numPts;
+                    exitIdx = (sfIndex + exitOffsetPts) % numPts;
+                }
+
+                let pitWidthMeters = 12;
+                let pitOffsetMeters = trackWidth * 0.5 + pitWidthMeters * 0.5 + 4;
+                let pitOffsetPixels = pitOffsetMeters / metersPerPixel;
+
+                let totalPitPts = (exitIdx - entryIdx + numPts) % numPts;
+                if (direction === 'CCW') {
+                    totalPitPts = (entryIdx - exitIdx + numPts) % numPts;
+                }
+
+                let currentIdx = entryIdx;
+                let stepCount = 0;
+
+                while (stepCount <= totalPitPts) {
+                    let pt = centerline[currentIdx];
+
+                    let prevPt, nextPt;
+                    if (direction === 'CCW') {
+                        prevPt = centerline[(currentIdx + 1) % numPts];
+                        nextPt = centerline[(currentIdx - 1 + numPts) % numPts];
+                    } else {
+                        prevPt = centerline[(currentIdx - 1 + numPts) % numPts];
+                        nextPt = centerline[(currentIdx + 1) % numPts];
+                    }
+
+                    let dirX = nextPt.x - prevPt.x;
+                    let dirY = nextPt.y - prevPt.y;
+                    let len = Math.hypot(dirX, dirY);
+
+                    let nx = dirY / len;
+                    let ny = -dirX / len;
+
+                    let blend = 1.0;
+                    let transitionPts = Math.floor(80 * ptsPerMeter);
+                    if (stepCount < transitionPts) {
+                        blend = (1 - Math.cos(Math.PI * (stepCount / transitionPts))) / 2;
+                    } else if (stepCount > totalPitPts - transitionPts) {
+                        blend = (1 - Math.cos(Math.PI * ((totalPitPts - stepCount) / transitionPts))) / 2;
+                    }
+
+                    let actualOffset = pitOffsetPixels * blend;
+
+                    pitLaneCenterline.push({
+                        x: pt.x + nx * actualOffset,
+                        y: pt.y + ny * actualOffset
+                    });
 
                     if (direction === 'CCW') {
-                        sfIndex = Math.floor((bestT1Index + actualSfPts) % numPts);
+                        currentIdx = (currentIdx - 1 + numPts) % numPts;
                     } else {
-                        sfIndex = Math.floor((bestT1Index - actualSfPts + numPts) % numPts);
+                        currentIdx = (currentIdx + 1) % numPts;
                     }
-                }
-            }
-        } else if (corners.length === 1) {
-            bestT1Index = corners[0].index;
-            sfIndex = (bestT1Index + Math.floor(numPts / 2)) % numPts;
-        }
-
-        // Re-index corners so Turn 1 is the first corner AFTER the S/F line
-        if (corners.length > 0) {
-            let t1ArrayIdx = 0;
-            let minDistToT1 = Infinity;
-
-            for (let i = 0; i < corners.length; i++) {
-                let distToCorner;
-                if (direction === 'CCW') {
-                    distToCorner = (sfIndex - corners[i].index + numPts) % numPts;
-                } else {
-                    distToCorner = (corners[i].index - sfIndex + numPts) % numPts;
-                }
-
-                if (distToCorner > 0 && distToCorner < minDistToT1) {
-                    minDistToT1 = distToCorner;
-                    t1ArrayIdx = i;
+                    stepCount++;
                 }
             }
 
-            // Shift array and reverse traversal if CCW
-            let reorderedCorners = [];
-            if (direction === 'CCW') {
-                for (let i = 0; i < corners.length; i++) {
-                    let idx = (t1ArrayIdx - i + corners.length) % corners.length;
-                    let c = { ...corners[idx] };
-                    c.direction = c.direction === 'Left' ? 'Right' : 'Left';
-                    reorderedCorners.push(c);
-                }
-            } else {
-                reorderedCorners = [...corners.slice(t1ArrayIdx), ...corners.slice(0, t1ArrayIdx)];
-            }
-            corners.length = 0;
-            corners.push(...reorderedCorners);
-        }
-
-        // --- Generate Pit Lane Path ---
-        const pitLaneCenterline = [];
-        if (sfIndex !== undefined) {
-            const pitEntryDistMeters = 300;
-            const pitExitDistMeters = 200;
-
-            let ptsPerMeter = 1 / ((pixelLength / numPts) * metersPerPixel);
-            let entryOffsetPts = Math.floor(pitEntryDistMeters * ptsPerMeter);
-            let exitOffsetPts = Math.floor(pitExitDistMeters * ptsPerMeter);
-
-            let entryIdx, exitIdx;
-            if (direction === 'CCW') {
-                entryIdx = (sfIndex + entryOffsetPts) % numPts;
-                exitIdx = (sfIndex - exitOffsetPts + numPts) % numPts;
-            } else {
-                entryIdx = (sfIndex - entryOffsetPts + numPts) % numPts;
-                exitIdx = (sfIndex + exitOffsetPts) % numPts;
-            }
-
-            let pitWidthMeters = 12; // FIA standard minimum
-            let pitOffsetMeters = trackWidth * 0.5 + pitWidthMeters * 0.5 + 4; // 4m gap for pit wall
-            let pitOffsetPixels = pitOffsetMeters / metersPerPixel;
-
-            let totalPitPts = (exitIdx - entryIdx + numPts) % numPts;
-            if (direction === 'CCW') {
-                totalPitPts = (entryIdx - exitIdx + numPts) % numPts;
-            }
-
-            let currentIdx = entryIdx;
-            let stepCount = 0;
-
-            while (stepCount <= totalPitPts) {
-                let pt = centerline[currentIdx];
-
-                let prevPt, nextPt;
-                if (direction === 'CCW') {
-                    prevPt = centerline[(currentIdx + 1) % numPts];
-                    nextPt = centerline[(currentIdx - 1 + numPts) % numPts];
-                } else {
-                    prevPt = centerline[(currentIdx - 1 + numPts) % numPts];
-                    nextPt = centerline[(currentIdx + 1) % numPts];
-                }
-
-                let dirX = nextPt.x - prevPt.x;
-                let dirY = nextPt.y - prevPt.y;
-                let len = Math.hypot(dirX, dirY);
-
-                // Force pit lane to inner (right) side of racing line relative to direction
-                let nx = dirY / len;
-                let ny = -dirX / len;
-
-                // Smooth S-curve transition on and off the main racing ribbon
-                let blend = 1.0;
-                let transitionPts = Math.floor(80 * ptsPerMeter); // 80m transition geometry
-                if (stepCount < transitionPts) {
-                    blend = (1 - Math.cos(Math.PI * (stepCount / transitionPts))) / 2;
-                } else if (stepCount > totalPitPts - transitionPts) {
-                    blend = (1 - Math.cos(Math.PI * ((totalPitPts - stepCount) / transitionPts))) / 2;
-                }
-
-                let actualOffset = pitOffsetPixels * blend;
-
-                pitLaneCenterline.push({
-                    x: pt.x + nx * actualOffset,
-                    y: pt.y + ny * actualOffset
-                });
-
-                if (direction === 'CCW') {
-                    currentIdx = (currentIdx - 1 + numPts) % numPts;
-                } else {
-                    currentIdx = (currentIdx + 1) % numPts;
-                }
-                stepCount++;
-            }
-        }
-
-        return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline };
-    }
-
-    // --- Fractal Multi-Pass Generation Algorithm ---
-    function generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts) {
-        const rand = getPRNG(seed);
-        const centerX = 400; const centerY = 225;
-        const baseRadius = 200; // Expanded core radius
-        const asymmetryFactor = asymmetry / 100;
-
-        // --- Pre-calculate topological straightaway locations ---
-        const straightRegions = [];
-        const straightBiasPct = straightBias / 100;
-        if (straightBiasPct > 0) {
-            let numStraights = 1;
-            if (straightBias > 15) numStraights = 2;
-            if (straightBias > 40) numStraights = 3;
-            if (straightBias > 65) numStraights = 4;
-
-            let lenPerStraight = straightBiasPct / numStraights;
-
-            // FIA MANDATE: No straightaway can exceed 2.0 km
-            const maxStraightPct = 2.0 / lengthKm;
-            if (lenPerStraight > maxStraightPct) {
-                lenPerStraight = maxStraightPct;
-            }
-
-            const segmentSize = 1.0 / numStraights;
-
-            for (let s = 0; s < numStraights; s++) {
-                const segmentStart = s * segmentSize;
-                const maxJitter = Math.max(0, segmentSize - lenPerStraight);
-                const jitter = rand() * maxJitter;
-
-                straightRegions.push({
-                    startPct: segmentStart + jitter,
-                    lenPct: lenPerStraight
-                });
-            }
-        }
-
-        function applyStraightBias(nodes) {
-            const total = nodes.length;
-            straightRegions.forEach(region => {
-                const startIdx = Math.floor(region.startPct * total);
-                const nodesToFlatten = Math.floor(region.lenPct * total);
-
-                if (nodesToFlatten >= 2) {
-                    const startNode = { ...nodes[startIdx] };
-                    const endNode = { ...nodes[(startIdx + nodesToFlatten) % total] };
-
-                    for (let j = 1; j < nodesToFlatten; j++) {
-                        const t = j / nodesToFlatten;
-                        const idx = (startIdx + j) % total;
-                        nodes[idx].x = startNode.x + (endNode.x - startNode.x) * t;
-                        nodes[idx].y = startNode.y + (endNode.y - startNode.y) * t;
-                    }
-                }
-            });
-        }
-
-        let allPassesData = [];
-
-        // PASS 1: Base Geometric Hull (Harmonic Frequencies)
-        let currentNodes = [];
-        const p1Count = passNodeCounts[0];
-        const slice = (Math.PI * 2) / p1Count;
-        for (let i = 0; i < p1Count; i++) {
-            const angle = i * slice;
-            const harmonicDistortion = Math.sin(angle * 2) * 0.15 + Math.cos(angle * 3) * 0.1;
-            const r = baseRadius * (1.0 + harmonicDistortion) * (1.0 + Math.cos(angle) * asymmetryFactor);
-            currentNodes.push({
-                x: centerX + Math.cos(angle) * r,
-                y: centerY + Math.sin(angle) * r
-            });
-        }
-
-        applyStraightBias(currentNodes);
-        allPassesData.push(processNodesIntoTrack(currentNodes, lengthKm, trackWidth, direction));
-
-        // SUBSEQUENT PASSES: Normal Vector Displacement (Fractal Folding)
-        let currentInfluence = baseRadius * 0.85;
-
-        for (let pass = 1; pass < numPasses; pass++) {
-            const targetNodeCount = passNodeCounts[pass];
-            const prevCenterline = allPassesData[pass - 1].centerline;
-
-            let perim = 0;
-            const dists = [0];
-            for (let i = 0; i < prevCenterline.length; i++) {
-                const pA = prevCenterline[i];
-                const pB = prevCenterline[(i + 1) % prevCenterline.length];
-                perim += Math.hypot(pB.x - pA.x, pB.y - pA.y);
-                dists.push(perim);
-            }
-
-            let newNodes = [];
-            const harmonicPhase = rand() * Math.PI * 2;
-            const waves = pass + 1;
-
-            for (let i = 0; i < targetNodeCount; i++) {
-                const targetDist = (i / targetNodeCount) * perim;
-
-                let idx = 0;
-                while(idx < dists.length - 1 && dists[idx+1] < targetDist) idx++;
-
-                const pA = prevCenterline[idx % prevCenterline.length];
-                const pB = prevCenterline[(idx+1) % prevCenterline.length];
-                const segmentLen = dists[idx+1] - dists[idx];
-                const t = segmentLen === 0 ? 0 : (targetDist - dists[idx]) / segmentLen;
-
-                const basePtX = pA.x + (pB.x - pA.x) * t;
-                const basePtY = pA.y + (pB.y - pA.y) * t;
-
-                let dx = pB.x - pA.x;
-                let dy = pB.y - pA.y;
-                let len = Math.hypot(dx, dy);
-                if (len === 0) {
-                    const pPrev = prevCenterline[(idx-1+prevCenterline.length)%prevCenterline.length];
-                    dx = pB.x - pPrev.x; dy = pB.y - pPrev.y;
-                    len = Math.hypot(dx, dy);
-                }
-                const nx = len === 0 ? 0 : -dy / len;
-                const ny = len === 0 ? 0 : dx / len;
-
-                // Harmonic Structured Folds
-                let structuralWave = Math.sin((i / targetNodeCount) * Math.PI * 2 * waves + harmonicPhase);
-                let displacement = (structuralWave * 0.6 + (rand() - 0.5) * 0.8) * currentInfluence;
-
-                const maxDisp = perim / 4;
-                displacement = Math.max(-maxDisp, Math.min(maxDisp, displacement));
-
-                newNodes.push({
-                    x: basePtX + nx * displacement,
-                    y: basePtY + ny * displacement
-                });
-            }
-
-            // Precise Node Smoothing (Targeting critical V-shapes)
-            for (let s = 0; s < 2; s++) {
-                let smoothed = [];
-                for (let i = 0; i < newNodes.length; i++) {
-                    let prev = newNodes[(i - 1 + newNodes.length) % newNodes.length];
-                    let curr = newNodes[i];
-                    let next = newNodes[(i + 1) % newNodes.length];
-
-                    let v1x = prev.x - curr.x; let v1y = prev.y - curr.y;
-                    let v2x = next.x - curr.x; let v2y = next.y - curr.y;
-                    let len1 = Math.hypot(v1x, v1y); let len2 = Math.hypot(v2x, v2y);
-
-                    if (len1 > 0 && len2 > 0) {
-                        let dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
-                        if (dot > -0.1) {
-                            let midX = (prev.x + next.x) / 2;
-                            let midY = (prev.y + next.y) / 2;
-                            let factor = 0.3;
-                            smoothed.push({ x: curr.x * (1 - factor) + midX * factor, y: curr.y * (1 - factor) + midY * factor });
-                            continue;
-                        }
-                    }
-                    smoothed.push({x: curr.x, y: curr.y});
-                }
-                newNodes = smoothed;
-            }
-
-            // Magnetic Repulsion to prevent loop-de-loops
-            const repelDist = 45;
-            for (let r = 0; r < 4; r++) {
-                for (let i = 0; i < newNodes.length; i++) {
-                    for (let j = i + 3; j < newNodes.length; j++) {
-                        if (i === 0 && j >= newNodes.length - 2) continue;
-
-                        let dx = newNodes[i].x - newNodes[j].x;
-                        let dy = newNodes[i].y - newNodes[j].y;
-                        let dist = Math.hypot(dx, dy);
-
-                        if (dist < repelDist && dist > 0.001) {
-                            let overlap = repelDist - dist;
-                            let pushX = (dx / dist) * overlap * 0.25;
-                            let pushY = (dy / dist) * overlap * 0.25;
-
-                            newNodes[i].x += pushX; newNodes[i].y += pushY;
-                            newNodes[j].x -= pushX; newNodes[j].y -= pushY;
-                        }
-                    }
-                }
-            }
-
-            applyStraightBias(newNodes);
-            allPassesData.push(processNodesIntoTrack(newNodes, lengthKm, trackWidth, direction));
-            currentInfluence *= 0.6;
-        }
-
-        return allPassesData;
-    }
-
-    // --- Interactive State ---
-    let cameraZoom = 1.0;
-    let cameraPanX = 0;
-    let cameraPanY = 0;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
-
-    let trackPassesGlobalData = [];
-    let viewingPassIndex = 0;
-    let userPassNodeConfigs = [6, 16, 32, 64, 128];
-
-    // --- Ruler Tool State ---
-    let rulerActive = false;
-    let rulerP1 = { x: 0, y: 0 };
-    let rulerP2 = { x: 0, y: 0 };
-    let rulerDraggingNode = 0;
-
-    function autoScaleView(canvas, trackData) {
-        if (!trackData) return;
-        const rect = canvas.getBoundingClientRect();
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        const boundaries = [...trackData.leftBoundary, ...trackData.rightBoundary, ...trackData.controlNodes];
-
-        boundaries.forEach(pt => {
-            if (pt.x < minX) minX = pt.x;
-            if (pt.x > maxX) maxX = pt.x;
-            if (pt.y < minY) minY = pt.y;
-            if (pt.y > maxY) maxY = pt.y;
-        });
-
-        const bboxWidth = maxX - minX;
-        const bboxHeight = maxY - minY;
-        const bboxCenterX = minX + bboxWidth / 2;
-        const bboxCenterY = minY + bboxHeight / 2;
-
-        const safetyPadding = 75;
-        const viewportDrawW = rect.width - safetyPadding * 2;
-        const viewportDrawH = rect.height - safetyPadding * 2;
-
-        cameraZoom = Math.min(viewportDrawW / bboxWidth, viewportDrawH / bboxHeight);
-        cameraPanX = rect.width / 2 - bboxCenterX * cameraZoom;
-        cameraPanY = rect.height / 2 - bboxCenterY * cameraZoom;
-    }
-
-    function worldToScreen(x, y) {
-        return { x: x * cameraZoom + cameraPanX, y: y * cameraZoom + cameraPanY };
-    }
-
-    // --- Viewport Scaling & Unified Ribbon Renderer ---
-    function renderTrack(canvas, desiredLengthKm) {
-        const trackData = trackPassesGlobalData[viewingPassIndex];
-        const ctx = canvas.getContext('2d');
-
-        const dpr = window.devicePixelRatio || 1;
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.scale(dpr, dpr);
-
-        // Render Grassy Background
-        ctx.fillStyle = '#1e3f20';
-        ctx.fillRect(0, 0, rect.width, rect.height);
-
-        if (!trackData) return;
-
-        // UI Updates
-        document.getElementById('stats-badge').textContent = `Length: ${parseFloat(document.getElementById('length-slider').value).toFixed(2)} km | Turns: ${trackData.corners.length}`;
-
-        // View Toggles
-        const showSectors = document.getElementById('toggle-sectors').checked;
-        const showTurns = document.getElementById('toggle-turns').checked;
-        const showNodes = document.getElementById('toggle-nodes').checked;
-        const showRunoff = document.getElementById('toggle-runoff').checked;
-        const showKerbs = document.getElementById('toggle-kerbs').checked;
-
-        // --- Compute Overlay Metrics Non-Destructively ---
-        const numPts = trackData.centerline.length;
-        let totalLen = 0;
-        let dists = new Array(numPts).fill(0);
-
-        for (let i = 0; i < numPts; i++) {
-            let p1 = trackData.centerline[i];
-            let p2 = trackData.centerline[(i + 1) % numPts];
-            let d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-            dists[i] = d;
-            totalLen += d;
-        }
-
-        const metersPerPixel = (desiredLengthKm * 1000) / totalLen;
-        const trackWidthMeters = parseInt(document.getElementById('width-slider').value, 10);
-        const scaledTrackWidth = trackWidthMeters / metersPerPixel;
-
-        // FIA mandates standard track edge lines are physically 10-15cm wide
-        const whiteLineThickness = 0.15 / metersPerPixel;
-
-        // Scale factors for tracking physical lengths along the spline index points
-        const ptsPerMeter = numPts / (desiredLengthKm * 1000);
-
-        let sfIndex = trackData.sfIndex || 0;
-
-        let s1Target = totalLen / 3;
-        let s2Target = (totalLen * 2) / 3;
-        let accum = 0;
-        let currIdx = sfIndex;
-        let sector1EndIdx = -1;
-        let sector2EndIdx = -1;
-
-        for (let step = 0; step < numPts; step++) {
-            let nextIdx = (currIdx + 1) % numPts;
-            accum += dists[currIdx];
-
-            if (sector1EndIdx === -1 && accum >= s1Target) sector1EndIdx = nextIdx;
-            if (sector2EndIdx === -1 && accum >= s2Target) sector2EndIdx = nextIdx;
-
-            currIdx = nextIdx;
-        }
-
-        let displayCorners = trackData.corners;
-
-        ctx.save();
-        ctx.translate(cameraPanX, cameraPanY);
-        ctx.scale(cameraZoom, cameraZoom);
-
-        // --- Render Run-Off Areas (Underneath Main Ribbon) ---
-        if (showRunoff && trackData.leftBoundary.length > 0 && displayCorners) {
-            const travelDir = trackData.direction === 'CCW' ? -1 : 1;
-
-            displayCorners.forEach((corner, i) => {
+            // --- GENERATE RUN-OFF PERIMETERS & INFRASTRUCTURE ---
+            const leftPerimeter = leftBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny }));
+            const rightPerimeter = rightBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny }));
+            const travelDir = direction === 'CCW' ? -1 : 1;
+
+            corners.forEach((corner, i) => {
                 let isLeftTurn = corner.curvature < 0;
-                let outerBoundary = isLeftTurn ? trackData.rightBoundary : trackData.leftBoundary;
-                let curveMag = Math.abs(corner.curvature);
+                let targetPerimeter = isLeftTurn ? rightPerimeter : leftPerimeter;
+                let outerBoundary = isLeftTurn ? rightBoundary : leftBoundary;
 
-                // --- Calculate Corner Severity to filter out unneeded runoffs ---
-                let prevCorner = displayCorners[(i - 1 + displayCorners.length) % displayCorners.length];
-                let distPts = trackData.direction === 'CCW'
+                let prevCorner = corners[(i - 1 + corners.length) % corners.length];
+                let distPts = direction === 'CCW'
                     ? (prevCorner.index - corner.index + numPts) % numPts
                     : (corner.index - prevCorner.index + numPts) % numPts;
+                let straightDistMeters = distPts * (pixelLength / numPts) * metersPerPixel;
 
-                let straightDistMeters = distPts * (totalLen / numPts) * metersPerPixel;
-                let severityScore = curveMag * straightDistMeters;
+                let curveMag = Math.abs(corner.curvature);
+                let physicalCurvature = curveMag / metersPerPixel;
+                let radiusMeters = physicalCurvature > 0 ? (1.0 / physicalCurvature) : 9999;
 
-                // Skip insignificant runoffs (e.g., minor sweepers or slow consecutive corners)
-                if (severityScore < 12) return;
+                let entrySpeedMps = Math.min(90, Math.sqrt(Math.pow(25, 2) + 2 * 6.5 * straightDistMeters));
+                let apexSpeedMps = Math.min(entrySpeedMps, Math.sqrt(2.5 * 9.81 * radiusMeters));
+                let speedDelta = Math.max(0, entrySpeedMps - apexSpeedMps);
+                let safetySeverity = speedDelta * (entrySpeedMps / 30.0);
 
-                // Temporal bounding envelope for runoff pocket
-                let startT = -25; // Braking zone
-                let endT = 35;    // Corner exit
+                if (safetySeverity < 22) return;
 
-                // --- 1. Establish the CONSTANT Escape Ray ---
-                // We sample the forward trajectory at the braking point to act as our extrusion vector
-                let idxA = (corner.index + startT * travelDir + numPts) % numPts;
-                let idxB = (corner.index + (startT + 5) * travelDir + numPts) % numPts;
-                let pA = outerBoundary[idxA];
-                let pB = outerBoundary[idxB];
+                let isHighSeverity = safetySeverity >= 35;
+                let startT = -25;
+                let endT = 35;
 
-                // Forward Momentum Vector
-                let escX = pB.x - pA.x;
-                let escY = pB.y - pA.y;
+                let ppm = 1 / ((pixelLength / numPts) * metersPerPixel);
+                let idxA = (corner.index - Math.floor(50 * ppm) * travelDir + numPts) % numPts;
+                let idxB = (corner.index - Math.floor(40 * ppm) * travelDir + numPts) % numPts;
+                let pA = centerline[idxA]; let pB = centerline[idxB];
+
+                let escX = pB.x - pA.x; let escY = pB.y - pA.y;
                 let escLen = Math.hypot(escX, escY);
                 if (escLen > 0) { escX /= escLen; escY /= escLen; }
 
-                // Blend 90% forward momentum with 10% outward normal to naturally flare the pocket
-                let normX = pA.nx;
-                let normY = pA.ny;
+                let normX = pA.nx || (isLeftTurn ? rightBoundary[idxA].nx : leftBoundary[idxA].nx);
+                let normY = pA.ny || (isLeftTurn ? rightBoundary[idxA].ny : leftBoundary[idxA].ny);
 
-                escX = escX * 0.90 + normX * 0.10;
-                escY = escY * 0.90 + normY * 0.10;
+                escX = escX * 0.95 + normX * 0.05;
+                escY = escY * 0.95 + normY * 0.05;
                 let finalEscLen = Math.hypot(escX, escY);
                 if (finalEscLen > 0) { escX /= finalEscLen; escY /= finalEscLen; }
 
-                // --- FIA Standard Sizing Implementation ---
-                // Pure safety vector length from turn-in (ranges between 100m and 130m)
-                let totalSafetyDepthMeters = Math.min(130, Math.max(100, severityScore * 0.85));
+                corner.escX = escX; corner.escY = escY;
+
+                let totalSafetyDepthMeters = isHighSeverity
+                    ? Math.min(130, Math.max(100, 75 + safetySeverity * 1.5))
+                    : Math.min(75, Math.max(45, 30 + safetySeverity * 1.5));
                 let totalSafetyDepthPixels = totalSafetyDepthMeters / metersPerPixel;
 
-                // Subtract track width portion to get purely outer-ribbon runoff depth
-                let trackWidthOffsetPixels = (trackWidthMeters / 2) / metersPerPixel;
-                let pureRunoffPixels = Math.max(15 / metersPerPixel, totalSafetyDepthPixels - trackWidthOffsetPixels);
+                let trackWidthOffsetPixels = (trackWidth / 2) / metersPerPixel;
+                let pureRunoffPixels = Math.max(10 / metersPerPixel, totalSafetyDepthPixels - trackWidthOffsetPixels);
 
-                let outerPoints = [];
-                let asphaltBufferPoints = [];
-                let gravelTrapPoints = [];
+                corner.gravelTrapPoints = [];
+                corner.asphaltBufferPoints = [];
+                corner.outerPoints = [];
+                corner.isHighSeverity = isHighSeverity;
 
-                // Caching base coordinates
                 for (let t = startT; t <= endT; t++) {
                     let idx = (corner.index + t * travelDir + numPts) % numPts;
-                    outerPoints.push(outerBoundary[idx]);
-                }
-
-                // Extrude envelope bands backwards from outer endpoint
-                for (let t = endT; t >= startT; t--) {
-                    let idx = (corner.index + t * travelDir + numPts) % numPts;
                     let pt = outerBoundary[idx];
-
-                    // Smooth "bubble" distribution skewed to peak early in the braking zone
                     let normT = (t - startT) / (endT - startT);
                     let shapeFunc = Math.sin(Math.pow(normT, 0.7) * Math.PI);
-
-                    // Scaled envelope heights
                     let currentPureRunoff = pureRunoffPixels * shapeFunc;
 
-                    // Adhere to precise FIA % allocations (More asphalt, less gravel!):
-                    // Asphalt Buffer Zone: 30% of Pure Runoff
-                    let asphaltBufferPixels = currentPureRunoff * 0.30;
-                    // Gravel Trap: Fills out the remainder (100% of pure runoff)
+                    let asphaltPercent = isHighSeverity ? 0.30 : 0.0;
+                    let asphaltBufferPixels = currentPureRunoff * asphaltPercent;
                     let gravelTrapPixels = currentPureRunoff;
 
-                    asphaltBufferPoints.push({ x: pt.x + escX * asphaltBufferPixels, y: pt.y + escY * asphaltBufferPixels });
-                    gravelTrapPoints.push({ x: pt.x + escX * gravelTrapPixels, y: pt.y + escY * gravelTrapPixels });
-                }
+                    let gx = pt.x + escX * gravelTrapPixels;
+                    let gy = pt.y + escY * gravelTrapPixels;
 
-                if (outerPoints.length > 0) {
-                    // --- 1. Draw Asphalt Deceleration Buffer Zone ---
-                    ctx.beginPath();
-                    ctx.moveTo(outerPoints[0].x, outerPoints[0].y);
-                    for (let j = 1; j < outerPoints.length; j++) {
-                        ctx.lineTo(outerPoints[j].x, outerPoints[j].y);
-                    }
-                    // Loop back along asphalt-to-gravel transition line
-                    for (let j = 0; j < asphaltBufferPoints.length; j++) {
-                        ctx.lineTo(asphaltBufferPoints[j].x, asphaltBufferPoints[j].y);
-                    }
-                    ctx.closePath();
-                    ctx.fillStyle = '#1e293b'; // Slate-800 asphalt buffer
-                    ctx.fill();
+                    corner.outerPoints.push(pt);
+                    corner.asphaltBufferPoints.push({ x: pt.x + escX * asphaltBufferPixels, y: pt.y + escY * asphaltBufferPixels });
+                    corner.gravelTrapPoints.push({ x: gx, y: gy });
 
-                    // --- 2. Draw Gravel Trap (Aggregate) Zone ---
-                    ctx.beginPath();
-                    // Follow asphalt outer boundary forward
-                    for (let j = asphaltBufferPoints.length - 1; j >= 0; j--) {
-                        ctx.lineTo(asphaltBufferPoints[j].x, asphaltBufferPoints[j].y);
-                    }
-                    // Loop back along gravel safety limit boundary line
-                    for (let j = 0; j < gravelTrapPoints.length; j++) {
-                        ctx.lineTo(gravelTrapPoints[j].x, gravelTrapPoints[j].y);
-                    }
-                    ctx.closePath();
-                    ctx.fillStyle = '#a8a29e'; // Stone-400 aggregate trap fill
-                    ctx.fill();
+                    targetPerimeter[idx].x = gx;
+                    targetPerimeter[idx].y = gy;
                 }
             });
+
+            for (let i = 0; i < numPts; i++) {
+                let prevL = leftPerimeter[(i - 1 + numPts) % numPts];
+                let nextL = leftPerimeter[(i + 1) % numPts];
+                let dxL = nextL.x - prevL.x; let dyL = nextL.y - prevL.y;
+                let lenL = Math.hypot(dxL, dyL);
+                if (lenL > 0) { leftPerimeter[i].nx = dyL / lenL; leftPerimeter[i].ny = -dxL / lenL; }
+
+                let prevR = rightPerimeter[(i - 1 + numPts) % numPts];
+                let nextR = rightPerimeter[(i + 1) % numPts];
+                let dxR = nextR.x - prevR.x; let dyR = nextR.y - prevR.y;
+                let lenR = Math.hypot(dxR, dyR);
+                if (lenR > 0) { rightPerimeter[i].nx = -dyR / lenR; rightPerimeter[i].ny = dxR / lenR; }
+            }
+
+            const leftVerge = [];
+            const rightVerge = [];
+            const leftBarrierLine = [];
+            const rightBarrierLine = [];
+            const serviceRoadCenterline = [];
+            const marshalPosts = [];
+
+            for (let i = 0; i < numPts; i++) {
+                let travelPts = direction === 'CCW' ? (sfIndex - i + numPts) % numPts : (i - sfIndex + numPts) % numPts;
+                let distMeters = (travelPts > numPts / 2)
+                    ? -(numPts - travelPts) * (pixelLength / numPts) * metersPerPixel
+                    : travelPts * (pixelLength / numPts) * metersPerPixel;
+
+                let vergeOffset = 2 / metersPerPixel;
+                leftVerge.push({
+                    x: leftPerimeter[i].x + leftPerimeter[i].nx * vergeOffset,
+                    y: leftPerimeter[i].y + leftPerimeter[i].ny * vergeOffset,
+                    nx: leftPerimeter[i].nx, ny: leftPerimeter[i].ny
+                });
+                rightVerge.push({
+                    x: rightPerimeter[i].x + rightPerimeter[i].nx * vergeOffset,
+                    y: rightPerimeter[i].y + rightPerimeter[i].ny * vergeOffset,
+                    nx: rightPerimeter[i].nx, ny: rightPerimeter[i].ny
+                });
+
+                let barrierOffset = 3 / metersPerPixel;
+                leftBarrierLine.push({
+                    x: leftVerge[i].x + leftVerge[i].nx * barrierOffset,
+                    y: leftVerge[i].y + leftVerge[i].ny * barrierOffset,
+                    nx: leftVerge[i].nx, ny: leftVerge[i].ny
+                });
+                rightBarrierLine.push({
+                    x: rightVerge[i].x + rightVerge[i].nx * barrierOffset,
+                    y: rightVerge[i].y + rightVerge[i].ny * barrierOffset,
+                    nx: rightVerge[i].nx, ny: rightVerge[i].ny
+                });
+
+                let serviceOffset = 20 / metersPerPixel;
+                serviceRoadCenterline.push({
+                    x: rightPerimeter[i].x + rightPerimeter[i].nx * serviceOffset,
+                    y: rightPerimeter[i].y + rightPerimeter[i].ny * serviceOffset
+                });
+
+                if (travelPts > 0 && travelPts % Math.floor((300 / metersPerPixel) / (pixelLength / numPts)) === 0) {
+                    let isOuter = (Math.floor(Math.abs(distMeters) / 300) % 2 === 0);
+                    let pt = isOuter ? rightBarrierLine[i] : leftBarrierLine[i];
+                    marshalPosts.push({ x: pt.x, y: pt.y, nx: pt.nx, ny: pt.ny, isOuter: isOuter, index: i });
+                }
+            }
+
+            rawNodes.forEach((node, i) => {
+                const centerlineIdx = Math.floor((i / rawNodes.length) * numPts) % numPts;
+                const isLeftTurn = smoothedCurvatures[centerlineIdx] < 0;
+                node.nx = leftBoundary[centerlineIdx].nx; node.ny = leftBoundary[centerlineIdx].ny;
+                if (isLeftTurn) {
+                    node.innerX = leftBoundary[centerlineIdx].x; node.innerY = leftBoundary[centerlineIdx].y;
+                    node.outerX = rightBoundary[centerlineIdx].x; node.outerY = rightBoundary[centerlineIdx].y;
+                } else {
+                    node.innerX = rightBoundary[centerlineIdx].x; node.innerY = rightBoundary[centerlineIdx].y;
+                    node.outerX = leftBoundary[centerlineIdx].x; node.outerY = leftBoundary[centerlineIdx].y;
+                }
+            });
+
+            corners.forEach(corner => {
+                let pt = corner.outerSide === 'right' ? rightBarrierLine[corner.index] : leftBarrierLine[corner.index];
+                if (pt) marshalPosts.push({ x: pt.x, y: pt.y, nx: pt.nx, ny: pt.ny, isOuter: true, index: corner.index });
+            });
+
+            return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine, serviceRoadCenterline, marshalPosts };
         }
 
-        // --- Render Pit Lane First (So main track seamlessly draws over the entry/exit points) ---
-        if (trackData.pitLaneCenterline && trackData.pitLaneCenterline.length > 0) {
-            ctx.beginPath();
-            ctx.moveTo(trackData.pitLaneCenterline[0].x, trackData.pitLaneCenterline[0].y);
-            for (let i = 1; i < trackData.pitLaneCenterline.length; i++) {
-                ctx.lineTo(trackData.pitLaneCenterline[i].x, trackData.pitLaneCenterline[i].y);
+        // --- Fractal Multi-Pass Generation Algorithm ---
+        function generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts) {
+            const rand = getPRNG(seed);
+            const centerX = 400; const centerY = 225;
+            const baseRadius = 200; // Expanded core radius
+            const asymmetryFactor = asymmetry / 100;
+
+            // --- Pre-calculate topological straightaway locations ---
+            const straightRegions = [];
+            const straightBiasPct = straightBias / 100;
+            if (straightBiasPct > 0) {
+                let numStraights = 1;
+                if (straightBias > 15) numStraights = 2;
+                if (straightBias > 40) numStraights = 3;
+                if (straightBias > 65) numStraights = 4;
+
+                let lenPerStraight = straightBiasPct / numStraights;
+
+                // FIA MANDATE: No straightaway can exceed 2.0 km
+                const maxStraightPct = 2.0 / lengthKm;
+                if (lenPerStraight > maxStraightPct) {
+                    lenPerStraight = maxStraightPct;
+                }
+
+                const segmentSize = 1.0 / numStraights;
+
+                for (let s = 0; s < numStraights; s++) {
+                    const segmentStart = s * segmentSize;
+                    const maxJitter = Math.max(0, segmentSize - lenPerStraight);
+                    const jitter = rand() * maxJitter;
+
+                    straightRegions.push({
+                        startPct: segmentStart + jitter,
+                        lenPct: lenPerStraight
+                    });
+                }
             }
 
-            const pitWidthMeters = 12; // Minimum 12m pit lane width
-            const scaledPitWidth = pitWidthMeters / metersPerPixel;
+            function applyStraightBias(nodes) {
+                const total = nodes.length;
+                straightRegions.forEach(region => {
+                    const startIdx = Math.floor(region.startPct * total);
+                    const nodesToFlatten = Math.floor(region.lenPct * total);
 
-            ctx.strokeStyle = '#ffffff'; // 15cm white boundary line for pit lane
-            // Add line thickness * 2 because the stroke is centered underneath the asphalt
-            ctx.lineWidth = scaledPitWidth + (whiteLineThickness * 2);
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            ctx.stroke();
+                    if (nodesToFlatten >= 2) {
+                        const startNode = { ...nodes[startIdx] };
+                        const endNode = { ...nodes[(startIdx + nodesToFlatten) % total] };
 
-            ctx.strokeStyle = '#475569'; // Lighter asphalt for distinction
-            ctx.lineWidth = scaledPitWidth;
-            ctx.stroke();
-        }
-
-        // --- Render Main Asphalt Ribbon (Double Loop Even-Odd Fill Rule) ---
-        if (trackData.leftBoundary.length > 0 && trackData.rightBoundary.length > 0) {
-            ctx.beginPath();
-            ctx.moveTo(trackData.leftBoundary[0].x, trackData.leftBoundary[0].y);
-            for (let i = 1; i < trackData.leftBoundary.length; i++) {
-                ctx.lineTo(trackData.leftBoundary[i].x, trackData.leftBoundary[i].y);
-            }
-            ctx.closePath();
-
-            ctx.moveTo(trackData.rightBoundary[0].x, trackData.rightBoundary[0].y);
-            for (let i = 1; i < trackData.rightBoundary.length; i++) {
-                ctx.lineTo(trackData.rightBoundary[i].x, trackData.rightBoundary[i].y);
-            }
-            ctx.closePath();
-
-            ctx.fillStyle = '#334155';
-            ctx.fill('evenodd');
-
-            // Draw White Lines
-            ctx.beginPath();
-            ctx.moveTo(trackData.leftBoundary[0].x, trackData.leftBoundary[0].y);
-            for (let i = 1; i < trackData.leftBoundary.length; i++) ctx.lineTo(trackData.leftBoundary[i].x, trackData.leftBoundary[i].y);
-            ctx.closePath();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = whiteLineThickness;
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(trackData.rightBoundary[0].x, trackData.rightBoundary[0].y);
-            for (let i = 1; i < trackData.rightBoundary.length; i++) ctx.lineTo(trackData.rightBoundary[i].x, trackData.rightBoundary[i].y);
-            ctx.closePath();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = whiteLineThickness;
-            ctx.stroke();
-
-            // --- Render FIA Apex & Exit Kerbing ---
-            if (showKerbs && displayCorners) {
-                const travelDir = trackData.direction === 'CCW' ? -1 : 1;
-                const kerbWidth = 1.4 / metersPerPixel; // Robust standard FIA kerb width (1.4 meters)
-                const dashLen = 2.5 / metersPerPixel; // Crisp segments (2.5 meters)
-
-                const drawKerbSegment = (centerIdx, startT, endT, isInner, isLeftTurn) => {
-                    let boundary;
-                    if (isInner) {
-                        boundary = isLeftTurn ? trackData.leftBoundary : trackData.rightBoundary;
-                    } else {
-                        boundary = isLeftTurn ? trackData.rightBoundary : trackData.leftBoundary;
+                        for (let j = 1; j < nodesToFlatten; j++) {
+                            const t = j / nodesToFlatten;
+                            const idx = (startIdx + j) % total;
+                            nodes[idx].x = startNode.x + (endNode.x - startNode.x) * t;
+                            nodes[idx].y = startNode.y + (endNode.y - startNode.y) * t;
+                        }
                     }
-
-                    let points = [];
-                    for (let t = startT; t <= endT; t++) {
-                        let idx = (centerIdx + t * travelDir + numPts) % numPts;
-                        let pt = boundary[idx];
-
-                        // pt.nx, pt.ny is already pre-calibrated as the outward normal vector!
-                        let shift = kerbWidth / 2 + whiteLineThickness / 2;
-                        points.push({ x: pt.x + pt.nx * shift, y: pt.y + pt.ny * shift });
-                    }
-
-                    if (points.length === 0) return;
-
-                    ctx.beginPath();
-                    ctx.moveTo(points[0].x, points[0].y);
-                    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-
-                    // Undercoat White
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = kerbWidth;
-                    ctx.lineCap = 'butt';
-                    ctx.lineJoin = 'round';
-                    ctx.setLineDash([]);
-                    ctx.stroke();
-
-                    // Overlay Red Dashes
-                    ctx.strokeStyle = '#ef4444'; // Red-500
-                    ctx.setLineDash([dashLen, dashLen]);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-                };
-
-                displayCorners.forEach(corner => {
-                    let isLeftTurn = corner.curvature < 0;
-                    let curveMag = Math.abs(corner.curvature);
-
-                    // Physical dynamic scaling using Curvature Factor:
-                    // Tight curves = shorter exit kerbing, fast sweeps = elongated wide exit zones
-                    let curveFactor = Math.min(2.0, Math.max(0.5, 0.12 / Math.max(0.01, curveMag)));
-                    let entryLength = 22 * curveFactor;
-                    let exitLength = 20 * curveFactor;
-
-                    // Inside Apex Kerb (Centrally wrapped spanning 20m)
-                    let apexHalfPts = Math.round(10 * ptsPerMeter);
-
-                    // Outside Entry Braking Kerb (Ends 5m before apex, runs back along entry edge)
-                    let entryStartPts = Math.round(-entryLength * ptsPerMeter);
-                    let entryEndPts = Math.round(-5 * ptsPerMeter);
-
-                    // Outside Exit Kerb (Starts 3m after apex, runs down the exit acceleration line)
-                    let exitStartPts = Math.round(3 * ptsPerMeter);
-                    let exitEndPts = Math.round((3 + exitLength) * ptsPerMeter);
-
-                    // Inside Apex Kerb
-                    drawKerbSegment(corner.index, -apexHalfPts, apexHalfPts, true, isLeftTurn);
-                    // Outside Exit Kerb
-                    drawKerbSegment(corner.index, exitStartPts, exitEndPts, false, isLeftTurn);
-                    // Outside Entry Kerb
-                    drawKerbSegment(corner.index, entryStartPts, entryEndPts, false, isLeftTurn);
                 });
             }
 
-            // --- Draw Sectors and S/F Overlays ---
-            if (showSectors) {
-                const drawSectorSplit = (idx, color) => {
-                    if (idx === -1) return;
+            let allPassesData = [];
+
+            // PASS 1: Base Geometric Hull (Harmonic Frequencies)
+            let currentNodes = [];
+            const p1Count = passNodeCounts[0];
+            const slice = (Math.PI * 2) / p1Count;
+            for (let i = 0; i < p1Count; i++) {
+                const angle = i * slice;
+                const harmonicDistortion = Math.sin(angle * 2) * 0.15 + Math.cos(angle * 3) * 0.1;
+                const r = baseRadius * (1.0 + harmonicDistortion) * (1.0 + Math.cos(angle) * asymmetryFactor);
+                currentNodes.push({
+                    x: centerX + Math.cos(angle) * r,
+                    y: centerY + Math.sin(angle) * r
+                });
+            }
+
+            applyStraightBias(currentNodes);
+            allPassesData.push(processNodesIntoTrack(currentNodes, lengthKm, trackWidth, direction));
+
+            // SUBSEQUENT PASSES: Normal Vector Displacement (Fractal Folding)
+            let currentInfluence = baseRadius * 0.85;
+
+            for (let pass = 1; pass < numPasses; pass++) {
+                const targetNodeCount = passNodeCounts[pass];
+                const prevCenterline = allPassesData[pass - 1].centerline;
+
+                let perim = 0;
+                const dists = [0];
+                for (let i = 0; i < prevCenterline.length; i++) {
+                    const pA = prevCenterline[i];
+                    const pB = prevCenterline[(i + 1) % prevCenterline.length];
+                    perim += Math.hypot(pB.x - pA.x, pB.y - pA.y);
+                    dists.push(perim);
+                }
+
+                let newNodes = [];
+                const harmonicPhase = rand() * Math.PI * 2;
+                const waves = pass + 1;
+
+                for (let i = 0; i < targetNodeCount; i++) {
+                    const targetDist = (i / targetNodeCount) * perim;
+
+                    let idx = 0;
+                    while (idx < dists.length - 1 && dists[idx + 1] < targetDist) idx++;
+
+                    const pA = prevCenterline[idx % prevCenterline.length];
+                    const pB = prevCenterline[(idx + 1) % prevCenterline.length];
+                    const segmentLen = dists[idx + 1] - dists[idx];
+                    const t = segmentLen === 0 ? 0 : (targetDist - dists[idx]) / segmentLen;
+
+                    const basePtX = pA.x + (pB.x - pA.x) * t;
+                    const basePtY = pA.y + (pB.y - pA.y) * t;
+
+                    let dx = pB.x - pA.x;
+                    let dy = pB.y - pA.y;
+                    let len = Math.hypot(dx, dy);
+                    if (len === 0) {
+                        const pPrev = prevCenterline[(idx - 1 + prevCenterline.length) % prevCenterline.length];
+                        dx = pB.x - pPrev.x; dy = pB.y - pPrev.y;
+                        len = Math.hypot(dx, dy);
+                    }
+                    const nx = len === 0 ? 0 : -dy / len;
+                    const ny = len === 0 ? 0 : dx / len;
+
+                    // Harmonic Structured Folds
+                    let structuralWave = Math.sin((i / targetNodeCount) * Math.PI * 2 * waves + harmonicPhase);
+                    let displacement = (structuralWave * 0.6 + (rand() - 0.5) * 0.8) * currentInfluence;
+
+                    const maxDisp = perim / 4;
+                    displacement = Math.max(-maxDisp, Math.min(maxDisp, displacement));
+
+                    newNodes.push({
+                        x: basePtX + nx * displacement,
+                        y: basePtY + ny * displacement
+                    });
+                }
+
+                // Precise Node Smoothing (Targeting critical V-shapes)
+                for (let s = 0; s < 2; s++) {
+                    let smoothed = [];
+                    for (let i = 0; i < newNodes.length; i++) {
+                        let prev = newNodes[(i - 1 + newNodes.length) % newNodes.length];
+                        let curr = newNodes[i];
+                        let next = newNodes[(i + 1) % newNodes.length];
+
+                        let v1x = prev.x - curr.x; let v1y = prev.y - curr.y;
+                        let v2x = next.x - curr.x; let v2y = next.y - curr.y;
+                        let len1 = Math.hypot(v1x, v1y); let len2 = Math.hypot(v2x, v2y);
+
+                        if (len1 > 0 && len2 > 0) {
+                            let dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                            if (dot > -0.1) {
+                                let midX = (prev.x + next.x) / 2;
+                                let midY = (prev.y + next.y) / 2;
+                                let factor = 0.3;
+                                smoothed.push({ x: curr.x * (1 - factor) + midX * factor, y: curr.y * (1 - factor) + midY * factor });
+                                continue;
+                            }
+                        }
+                        smoothed.push({ x: curr.x, y: curr.y });
+                    }
+                    newNodes = smoothed;
+                }
+
+                // Magnetic Repulsion to prevent loop-de-loops
+                const repelDist = 45;
+                for (let r = 0; r < 4; r++) {
+                    for (let i = 0; i < newNodes.length; i++) {
+                        for (let j = i + 3; j < newNodes.length; j++) {
+                            if (i === 0 && j >= newNodes.length - 2) continue;
+
+                            let dx = newNodes[i].x - newNodes[j].x;
+                            let dy = newNodes[i].y - newNodes[j].y;
+                            let dist = Math.hypot(dx, dy);
+
+                            if (dist < repelDist && dist > 0.001) {
+                                let overlap = repelDist - dist;
+                                let pushX = (dx / dist) * overlap * 0.25;
+                                let pushY = (dy / dist) * overlap * 0.25;
+
+                                newNodes[i].x += pushX; newNodes[i].y += pushY;
+                                newNodes[j].x -= pushX; newNodes[j].y -= pushY;
+                            }
+                        }
+                    }
+                }
+
+                applyStraightBias(newNodes);
+                allPassesData.push(processNodesIntoTrack(newNodes, lengthKm, trackWidth, direction));
+                currentInfluence *= 0.6;
+            }
+
+            return allPassesData;
+        }
+
+        // --- Interactive State ---
+        let cameraZoom = 1.0;
+        let cameraPanX = 0;
+        let cameraPanY = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+
+        let trackPassesGlobalData = [];
+        let viewingPassIndex = 0;
+        let userPassNodeConfigs = [6, 16, 32, 64, 128];
+
+        // --- Ruler Tool State ---
+        let rulerActive = false;
+        let rulerP1 = { x: 0, y: 0 };
+        let rulerP2 = { x: 0, y: 0 };
+        let rulerDraggingNode = 0;
+
+        function autoScaleView(canvas, trackData) {
+            if (!trackData) return;
+            const rect = canvas.getBoundingClientRect();
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            const boundaries = [...trackData.leftBoundary, ...trackData.rightBoundary, ...trackData.controlNodes];
+
+            boundaries.forEach(pt => {
+                if (pt.x < minX) minX = pt.x;
+                if (pt.x > maxX) maxX = pt.x;
+                if (pt.y < minY) minY = pt.y;
+                if (pt.y > maxY) maxY = pt.y;
+            });
+
+            const bboxWidth = maxX - minX;
+            const bboxHeight = maxY - minY;
+            const bboxCenterX = minX + bboxWidth / 2;
+            const bboxCenterY = minY + bboxHeight / 2;
+
+            const safetyPadding = 75;
+            const viewportDrawW = rect.width - safetyPadding * 2;
+            const viewportDrawH = rect.height - safetyPadding * 2;
+
+            cameraZoom = Math.min(viewportDrawW / bboxWidth, viewportDrawH / bboxHeight);
+            cameraPanX = rect.width / 2 - bboxCenterX * cameraZoom;
+            cameraPanY = rect.height / 2 - bboxCenterY * cameraZoom;
+        }
+
+        function worldToScreen(x, y) {
+            return { x: x * cameraZoom + cameraPanX, y: y * cameraZoom + cameraPanY };
+        }
+
+        // --- Viewport Scaling & Unified Ribbon Renderer ---
+        function renderTrack(canvas, desiredLengthKm) {
+            const trackData = trackPassesGlobalData[viewingPassIndex];
+            const ctx = canvas.getContext('2d');
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            // Render Grassy Background
+            ctx.fillStyle = '#1e3f20';
+            ctx.fillRect(0, 0, rect.width, rect.height);
+
+            if (!trackData) return;
+
+            // UI Updates
+            document.getElementById('stats-badge').textContent = `Length: ${parseFloat(document.getElementById('length-slider').value).toFixed(2)} km | Turns: ${trackData.corners.length}`;
+
+            // View Toggles
+            const showSectors = document.getElementById('toggle-sectors').checked;
+            const showTurns = document.getElementById('toggle-turns').checked;
+            const showNodes = document.getElementById('toggle-nodes').checked;
+            const showRunoff = document.getElementById('toggle-runoff').checked;
+            const showKerbs = document.getElementById('toggle-kerbs').checked;
+
+            // --- Compute Overlay Metrics Non-Destructively ---
+            const numPts = trackData.centerline.length;
+            let totalLen = 0;
+            let dists = new Array(numPts).fill(0);
+
+            for (let i = 0; i < numPts; i++) {
+                let p1 = trackData.centerline[i];
+                let p2 = trackData.centerline[(i + 1) % numPts];
+                let d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                dists[i] = d;
+                totalLen += d;
+            }
+
+            const metersPerPixel = (desiredLengthKm * 1000) / totalLen;
+            const trackWidthMeters = parseInt(document.getElementById('width-slider').value, 10);
+            const scaledTrackWidth = trackWidthMeters / metersPerPixel;
+
+            // FIA mandates standard track edge lines are physically 10-15cm wide
+            const whiteLineThickness = 0.15 / metersPerPixel;
+
+            // Scale factors for tracking physical lengths along the spline index points
+            const ptsPerMeter = numPts / (desiredLengthKm * 1000);
+
+            let sfIndex = trackData.sfIndex || 0;
+
+            let s1Target = totalLen / 3;
+            let s2Target = (totalLen * 2) / 3;
+            let accum = 0;
+            let currIdx = sfIndex;
+            let sector1EndIdx = -1;
+            let sector2EndIdx = -1;
+
+            for (let step = 0; step < numPts; step++) {
+                let nextIdx = (currIdx + 1) % numPts;
+                accum += dists[currIdx];
+
+                if (sector1EndIdx === -1 && accum >= s1Target) sector1EndIdx = nextIdx;
+                if (sector2EndIdx === -1 && accum >= s2Target) sector2EndIdx = nextIdx;
+
+                currIdx = nextIdx;
+            }
+
+            let displayCorners = trackData.corners;
+
+            ctx.save();
+            ctx.translate(cameraPanX, cameraPanY);
+            ctx.scale(cameraZoom, cameraZoom);
+
+            // --- 3. Render Verges (Underneath Asphalt) ---
+            if (trackData.leftVerge && trackData.leftVerge.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.leftVerge[0].x, trackData.leftVerge[0].y);
+                for (let i = 1; i < trackData.leftVerge.length; i++) ctx.lineTo(trackData.leftVerge[i].x, trackData.leftVerge[i].y);
+                ctx.closePath();
+
+                ctx.moveTo(trackData.rightVerge[0].x, trackData.rightVerge[0].y);
+                for (let i = 1; i < trackData.rightVerge.length; i++) ctx.lineTo(trackData.rightVerge[i].x, trackData.rightVerge[i].y);
+                ctx.closePath();
+
+                ctx.fillStyle = '#166534'; // Dark green turf
+                ctx.fill('evenodd');
+            }
+
+            // --- Render Run-Off Areas (Underneath Main Ribbon) ---
+            if (showRunoff && trackData.leftBoundary.length > 0 && displayCorners) {
+                displayCorners.forEach(corner => {
+                    if (!corner.gravelTrapPoints || corner.gravelTrapPoints.length === 0) return;
+
+                    // --- 1. Draw Asphalt Deceleration Buffer Zone (Only if high severity) ---
+                    if (corner.isHighSeverity && corner.asphaltBufferPoints.length > 0) {
+                        ctx.beginPath();
+                        ctx.moveTo(corner.outerPoints[0].x, corner.outerPoints[0].y);
+                        for (let j = 1; j < corner.outerPoints.length; j++) ctx.lineTo(corner.outerPoints[j].x, corner.outerPoints[j].y);
+                        for (let j = corner.asphaltBufferPoints.length - 1; j >= 0; j--) ctx.lineTo(corner.asphaltBufferPoints[j].x, corner.asphaltBufferPoints[j].y);
+                        ctx.closePath();
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fill();
+                    }
+
+                    // --- 2. Draw Gravel Trap (Aggregate) Zone ---
+                    ctx.beginPath();
+                    let innerPts = (corner.isHighSeverity && corner.asphaltBufferPoints.length > 0) ? corner.asphaltBufferPoints : corner.outerPoints;
+                    ctx.moveTo(innerPts[0].x, innerPts[0].y);
+                    for (let j = 1; j < innerPts.length; j++) ctx.lineTo(innerPts[j].x, innerPts[j].y);
+                    for (let j = corner.gravelTrapPoints.length - 1; j >= 0; j--) ctx.lineTo(corner.gravelTrapPoints[j].x, corner.gravelTrapPoints[j].y);
+                    ctx.closePath();
+                    ctx.fillStyle = '#a8a29e';
+                    ctx.fill();
+                });
+            }
+
+            // --- 3. Render Service Road ---
+            if (trackData.serviceRoadCenterline && trackData.serviceRoadCenterline.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.serviceRoadCenterline[0].x, trackData.serviceRoadCenterline[0].y);
+                for (let i = 1; i < trackData.serviceRoadCenterline.length; i++) {
+                    ctx.lineTo(trackData.serviceRoadCenterline[i].x, trackData.serviceRoadCenterline[i].y);
+                }
+                ctx.closePath();
+                ctx.strokeStyle = '#475569'; // slate-600
+                ctx.lineWidth = 3 / metersPerPixel;
+                ctx.stroke();
+            }
+
+            // --- 6, 9. Render Barriers and Overlapping Marshal Openings ---
+            const renderBarrierLine = (barrierPoints) => {
+                if (!barrierPoints || barrierPoints.length === 0) return;
+                let accDist = 0; let lastGap = 0;
+                let segments = []; let currentSegment = [];
+                let taperRemainingDist = 0;
+                let overlapOffsetBase = 2 / metersPerPixel;
+
+                for (let i = 0; i < barrierPoints.length; i++) {
+                    let p1 = barrierPoints[i];
+
+                    let pToAdd = p1;
+                    if (taperRemainingDist > 0) {
+                        let taperRatio = taperRemainingDist / (15 / metersPerPixel);
+                        let offset = overlapOffsetBase * taperRatio;
+                        pToAdd = { x: p1.x + p1.nx * offset, y: p1.y + p1.ny * offset, nx: p1.nx, ny: p1.ny };
+                    }
+
+                    currentSegment.push(pToAdd);
+
+                    let p2 = barrierPoints[(i + 1) % barrierPoints.length];
+                    let d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                    accDist += d;
+                    if (taperRemainingDist > 0) taperRemainingDist = Math.max(0, taperRemainingDist - d);
+
+                    if (accDist - lastGap > (150 / metersPerPixel)) {
+                        let skipDist = 4 / metersPerPixel;
+                        lastGap = accDist + skipDist;
+                        segments.push(currentSegment);
+                        currentSegment = [];
+                        taperRemainingDist = 0;
+
+                        while (i + 1 < barrierPoints.length) {
+                            let pN = barrierPoints[(i + 1) % barrierPoints.length];
+                            let dN = Math.hypot(pN.x - p1.x, pN.y - p1.y);
+                            if (dN > skipDist) break;
+                            i++;
+                            accDist += Math.hypot(barrierPoints[i].x - barrierPoints[i - 1].x, barrierPoints[i].y - barrierPoints[i - 1].y);
+                        }
+
+                        if (i + 1 < barrierPoints.length) {
+                            let pStart = barrierPoints[i + 1];
+                            let nx = pStart.nx; let ny = pStart.ny;
+
+                            let tx = -ny; let ty = nx;
+                            let overlapLen = 6 / metersPerPixel;
+                            let newStart = { x: pStart.x + nx * overlapOffsetBase, y: pStart.y + ny * overlapOffsetBase, nx: nx, ny: ny };
+                            let flapStart = { x: newStart.x - tx * overlapLen, y: newStart.y - ty * overlapLen, nx: nx, ny: ny };
+
+                            currentSegment.push(flapStart);
+                            currentSegment.push(newStart);
+                            taperRemainingDist = 15 / metersPerPixel;
+                        }
+                    }
+                }
+                if (currentSegment.length > 0) segments.push(currentSegment);
+
+                segments.forEach(seg => {
+                    if (seg.length < 2) return;
+                    ctx.beginPath();
+                    ctx.moveTo(seg[0].x, seg[0].y);
+                    for (let j = 1; j < seg.length; j++) ctx.lineTo(seg[j].x, seg[j].y);
+                    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1 / metersPerPixel; ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(seg[0].x + seg[0].nx * (0.5 / metersPerPixel), seg[0].y + seg[0].ny * (0.5 / metersPerPixel));
+                    for (let j = 1; j < seg.length; j++) ctx.lineTo(seg[j].x + seg[j].nx * (0.5 / metersPerPixel), seg[j].y + seg[j].ny * (0.5 / metersPerPixel));
+                    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.2 / metersPerPixel; ctx.stroke();
+                });
+            };
+
+            renderBarrierLine(trackData.leftBarrierLine);
+            renderBarrierLine(trackData.rightBarrierLine);
+
+            // --- Render Pit Lane First (So main track seamlessly draws over the entry/exit points) ---
+            if (trackData.pitLaneCenterline && trackData.pitLaneCenterline.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.pitLaneCenterline[0].x, trackData.pitLaneCenterline[0].y);
+                for (let i = 1; i < trackData.pitLaneCenterline.length; i++) {
+                    ctx.lineTo(trackData.pitLaneCenterline[i].x, trackData.pitLaneCenterline[i].y);
+                }
+
+                const pitWidthMeters = 12; // Minimum 12m pit lane width
+                const scaledPitWidth = pitWidthMeters / metersPerPixel;
+
+                ctx.strokeStyle = '#ffffff'; // 15cm white boundary line for pit lane
+                // Add line thickness * 2 because the stroke is centered underneath the asphalt
+                ctx.lineWidth = scaledPitWidth + (whiteLineThickness * 2);
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                ctx.strokeStyle = '#475569'; // Lighter asphalt for distinction
+                ctx.lineWidth = scaledPitWidth;
+                ctx.stroke();
+            }
+
+            // --- Render Main Asphalt Ribbon (Double Loop Even-Odd Fill Rule) ---
+            if (trackData.leftBoundary.length > 0 && trackData.rightBoundary.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.leftBoundary[0].x, trackData.leftBoundary[0].y);
+                for (let i = 1; i < trackData.leftBoundary.length; i++) {
+                    ctx.lineTo(trackData.leftBoundary[i].x, trackData.leftBoundary[i].y);
+                }
+                ctx.closePath();
+
+                ctx.moveTo(trackData.rightBoundary[0].x, trackData.rightBoundary[0].y);
+                for (let i = 1; i < trackData.rightBoundary.length; i++) {
+                    ctx.lineTo(trackData.rightBoundary[i].x, trackData.rightBoundary[i].y);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = '#334155';
+                ctx.fill('evenodd');
+
+                // Draw White Lines
+                ctx.beginPath();
+                ctx.moveTo(trackData.leftBoundary[0].x, trackData.leftBoundary[0].y);
+                for (let i = 1; i < trackData.leftBoundary.length; i++) ctx.lineTo(trackData.leftBoundary[i].x, trackData.leftBoundary[i].y);
+                ctx.closePath();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = whiteLineThickness;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(trackData.rightBoundary[0].x, trackData.rightBoundary[0].y);
+                for (let i = 1; i < trackData.rightBoundary.length; i++) ctx.lineTo(trackData.rightBoundary[i].x, trackData.rightBoundary[i].y);
+                ctx.closePath();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = whiteLineThickness;
+                ctx.stroke();
+
+                // --- 5. Render Marshal Posts & Light Panels ---
+                if (trackData.marshalPosts && trackData.marshalPosts.length > 0) {
+                    trackData.marshalPosts.forEach(post => {
+                        let w = 2.5 / metersPerPixel;
+                        let offset = 0.5 / metersPerPixel; // Place perfectly behind the wall
+                        ctx.save();
+                        ctx.translate(post.x, post.y);
+                        let angle = Math.atan2(post.ny, post.nx);
+                        ctx.rotate(angle);
+
+                        // Orange FIA block (no longer red/white to avoid kerb confusion)
+                        ctx.fillStyle = '#f97316';
+                        ctx.fillRect(offset, -w / 2, w, w);
+
+                        ctx.fillStyle = '#3b82f6';
+                        let bp = post.isOuter ? w : -w;
+                        ctx.fillRect(offset + w / 4, bp, w / 2, w / 4);
+                        ctx.restore();
+                    });
+                }
+
+                // --- Render FIA Apex & Exit Kerbing ---
+                if (showKerbs && displayCorners) {
+                    const travelDir = trackData.direction === 'CCW' ? -1 : 1;
+                    const kerbWidth = 1.4 / metersPerPixel; // Robust standard FIA kerb width (1.4 meters)
+                    const dashLen = 2.5 / metersPerPixel; // Crisp segments (2.5 meters)
+
+                    const drawKerbSegment = (centerIdx, startOffsetMeters, endOffsetMeters, isInner, outerSide) => {
+                        let boundary = isInner
+                            ? (outerSide === 'right' ? trackData.leftBoundary : trackData.rightBoundary)
+                            : (outerSide === 'right' ? trackData.rightBoundary : trackData.leftBoundary);
+
+                        let stepSign = Math.sign(endOffsetMeters - startOffsetMeters);
+                        if (stepSign === 0) return;
+
+                        let points = [];
+                        // Step sequentially in stable half-meter increments to construct invariant geometries
+                        for (let m = startOffsetMeters; stepSign > 0 ? (m <= endOffsetMeters) : (m >= endOffsetMeters); m += stepSign * 0.5) {
+                            let offsetPts = Math.round(m * ptsPerMeter) * travelDir;
+                            let idx = (centerIdx + offsetPts + numPts) % numPts;
+                            let pt = boundary[idx];
+
+                            let shift = kerbWidth / 2 + whiteLineThickness / 2;
+                            points.push({ x: pt.x + pt.nx * shift, y: pt.y + pt.ny * shift });
+                        }
+
+                        // Enforce a minimum safety clamp of 2 points to guarantee line segments stay visible
+                        if (points.length < 2) {
+                            let offsetStart = Math.round(startOffsetMeters * ptsPerMeter) * travelDir;
+                            let offsetEnd = Math.round(endOffsetMeters * ptsPerMeter) * travelDir;
+                            if (offsetStart === offsetEnd) {
+                                offsetEnd += travelDir;
+                            }
+                            let idxStart = (centerIdx + offsetStart + numPts) % numPts;
+                            let idxEnd = (centerIdx + offsetEnd + numPts) % numPts;
+
+                            let ptStart = boundary[idxStart];
+                            let ptEnd = boundary[idxEnd];
+
+                            let shift = kerbWidth / 2 + whiteLineThickness / 2;
+                            points = [
+                                { x: ptStart.x + ptStart.nx * shift, y: ptStart.y + ptStart.ny * shift },
+                                { x: ptEnd.x + ptEnd.nx * shift, y: ptEnd.y + ptEnd.ny * shift }
+                            ];
+                        }
+
+                        // --- Apply Laplacian Smooth Filter to eliminate fractal noise jaggedness ---
+                        for (let pass = 0; pass < 3; pass++) {
+                            if (points.length >= 3) {
+                                let smoothed = [];
+                                smoothed.push({ x: points[0].x, y: points[0].y });
+                                for (let j = 1; j < points.length - 1; j++) {
+                                    smoothed.push({
+                                        x: points[j].x * 0.4 + (points[j - 1].x + points[j + 1].x) * 0.3,
+                                        y: points[j].y * 0.4 + (points[j - 1].y + points[j + 1].y) * 0.3
+                                    });
+                                }
+                                smoothed.push({ x: points[points.length - 1].x, y: points[points.length - 1].y });
+                                points = smoothed;
+                            }
+                        }
+
+                        ctx.beginPath();
+                        ctx.moveTo(points[0].x, points[0].y);
+                        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+
+                        // Undercoat White
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = kerbWidth;
+                        ctx.lineCap = 'butt';
+                        ctx.lineJoin = 'round';
+                        ctx.setLineDash([]);
+                        ctx.stroke();
+
+                        // Overlay Red Dashes
+                        ctx.strokeStyle = '#ef4444'; // Red-500
+                        ctx.setLineDash([dashLen, dashLen]);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    };
+
+                    const getTravelPts = (fromIdx, toIdx) => {
+                        if (trackData.direction === 'CCW') {
+                            return (fromIdx - toIdx + numPts) % numPts;
+                        } else {
+                            return (toIdx - fromIdx + numPts) % numPts;
+                        }
+                    };
+
+                    displayCorners.forEach((corner, i) => {
+                        let curveMag = Math.abs(corner.curvature);
+
+                        // Dynamic scaling using Curvature Factor for maximum structural logic
+                        let curveFactor = Math.min(2.5, Math.max(0.6, 0.12 / Math.max(0.01, curveMag)));
+
+                        // Calculate actual physical straightaway distances between corners
+                        let entryLengthMeters = 25 * curveFactor;
+                        let exitLengthMeters = 30 * curveFactor;
+
+                        if (displayCorners.length > 1) {
+                            let prevCorner = displayCorners[(i - 1 + displayCorners.length) % displayCorners.length];
+                            let entryDistPts = getTravelPts(prevCorner.index, corner.index);
+                            let entryDistMeters = entryDistPts / ptsPerMeter;
+                            // Entry kerb scales to 25% of the preceding straightaway (clamped safely)
+                            entryLengthMeters = Math.min(65, Math.max(15, entryDistMeters * 0.25));
+
+                            let nextCorner = displayCorners[(i + 1) % displayCorners.length];
+                            let exitDistPts = getTravelPts(corner.index, nextCorner.index);
+                            let exitDistMeters = exitDistPts / ptsPerMeter;
+                            // Exit kerb scales to 30% of the succeeding straightaway (clamped safely)
+                            exitLengthMeters = Math.min(75, Math.max(18, exitDistMeters * 0.30));
+                        }
+
+                        // --- Dynamic Corner Bounds Search (Stretches Apex Kerb Across the whole turn) ---
+                        let startOffsetPts = 0;
+                        const threshold = 0.04;
+                        const smoothedCurvatures = trackData.smoothedCurvatures || new Array(numPts).fill(0);
+
+                        while (startOffsetPts > -150) {
+                            let testIdx = (corner.index + (startOffsetPts - 1) * travelDir + numPts) % numPts;
+                            if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
+                                break;
+                            }
+                            startOffsetPts--;
+                        }
+
+                        let endOffsetPts = 0;
+                        while (endOffsetPts < 150) {
+                            let testIdx = (corner.index + (endOffsetPts + 1) * travelDir + numPts) % numPts;
+                            if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
+                                break;
+                            }
+                            endOffsetPts++;
+                        }
+
+                        // Convert spline index offsets to invariant physical meters relative to the apex
+                        let cornerStartMeters = startOffsetPts / ptsPerMeter;
+                        let cornerEndMeters = endOffsetPts / ptsPerMeter;
+
+                        // Inside Apex Kerb (Stretches beautifully across the entire calculated corner boundary)
+                        drawKerbSegment(corner.index, cornerStartMeters, cornerEndMeters, true, corner.outerSide);
+
+                        // Outside Exit Kerb (Starts exactly at corner exit, flows down exitLengthMeters)
+                        drawKerbSegment(corner.index, cornerEndMeters, cornerEndMeters + exitLengthMeters, false, corner.outerSide);
+
+                        // Outside Entry Kerb (Starts entryLengthMeters upstream, ends exactly at corner start)
+                        drawKerbSegment(corner.index, cornerStartMeters - entryLengthMeters, cornerStartMeters, false, corner.outerSide);
+                    });
+                }
+
+                // --- Draw Sectors and S/F Overlays ---
+                if (showSectors) {
+                    const drawSectorSplit = (idx, color) => {
+                        if (idx === -1) return;
+                        let pt = trackData.centerline[idx];
+                        let ptNext = trackData.centerline[(idx + 1) % numPts];
+                        let dirX = ptNext.x - pt.x;
+                        let dirY = ptNext.y - pt.y;
+                        let len = Math.hypot(dirX, dirY);
+                        if (len > 0) { dirX /= len; dirY /= len; }
+
+                        ctx.save();
+                        ctx.translate(pt.x, pt.y);
+                        ctx.rotate(Math.atan2(dirY, dirX));
+
+                        const halfW = scaledTrackWidth / 2;
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = Math.max(2 / cameraZoom, scaledTrackWidth * 0.15);
+                        ctx.beginPath();
+                        ctx.moveTo(0, -halfW);
+                        ctx.lineTo(0, halfW);
+                        ctx.stroke();
+                        ctx.restore();
+                    };
+
+                    drawSectorSplit(sector1EndIdx, '#a855f7');
+                    drawSectorSplit(sector2EndIdx, '#f97316');
+                }
+
+                // Draw FIA Starting Grid
+                const drawFIAGrid = (idx) => {
                     let pt = trackData.centerline[idx];
-                    let ptNext = trackData.centerline[(idx + 1) % numPts];
+                    let ptNext;
+                    if (trackData.direction === 'CCW') {
+                        ptNext = trackData.centerline[(idx - 1 + numPts) % numPts];
+                    } else {
+                        ptNext = trackData.centerline[(idx + 1) % numPts];
+                    }
+
                     let dirX = ptNext.x - pt.x;
                     let dirY = ptNext.y - pt.y;
                     let len = Math.hypot(dirX, dirY);
@@ -1203,24 +1569,95 @@
                     ctx.rotate(Math.atan2(dirY, dirX));
 
                     const halfW = scaledTrackWidth / 2;
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = Math.max(2 / cameraZoom, scaledTrackWidth * 0.15);
-                    ctx.beginPath();
-                    ctx.moveTo(0, -halfW);
-                    ctx.lineTo(0, halfW);
-                    ctx.stroke();
+
+                    // Solid white Start line
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-Math.max(1.5 / cameraZoom, scaledTrackWidth * 0.03) / 2, -halfW, Math.max(1.5 / cameraZoom, scaledTrackWidth * 0.03), scaledTrackWidth);
+
+                    // FIA Starting Box Generation
+                    const gridSpacingMeters = 8;
+                    const gridSpacingPixels = gridSpacingMeters / metersPerPixel;
+                    const boxWidth = 2.5 / metersPerPixel;
+                    const boxLength = 6.0 / metersPerPixel;
+                    const numCars = 20;
+
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5 / cameraZoom;
+
+                    for (let i = 0; i < numCars; i++) {
+                        // Stagger backwards from S/F line
+                        let distBack = (i + 1) * gridSpacingPixels;
+                        let sideOffset = (i % 2 === 0) ? (halfW / 2) : (-halfW / 2);
+                        let startX = -distBack;
+
+                        // Box Outline
+                        ctx.strokeRect(startX - boxLength, sideOffset - boxWidth / 2, boxLength, boxWidth);
+
+                        // Box Start Hash
+                        ctx.beginPath();
+                        ctx.moveTo(startX, sideOffset - boxWidth / 2 - (1 / metersPerPixel));
+                        ctx.lineTo(startX, sideOffset + boxWidth / 2 + (1 / metersPerPixel));
+                        ctx.lineWidth = 2.5 / cameraZoom;
+                        ctx.stroke();
+                    }
+
                     ctx.restore();
                 };
 
-                drawSectorSplit(sector1EndIdx, '#a855f7');
-                drawSectorSplit(sector2EndIdx, '#f97316');
+                drawFIAGrid(sfIndex);
             }
 
-            // Draw FIA Starting Grid
-            const drawFIAGrid = (idx) => {
+            // --- Render Control Nodes (If Toggled) ---
+            if (showNodes) {
+                if (viewingPassIndex > 0 && trackData.controlNodes.length > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(trackData.controlNodes[0].x, trackData.controlNodes[0].y);
+                    for (let i = 1; i < trackData.controlNodes.length; i++) {
+                        ctx.lineTo(trackData.controlNodes[i].x, trackData.controlNodes[i].y);
+                    }
+                    ctx.closePath();
+                    ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
+                    ctx.lineWidth = 1.5 / cameraZoom;
+                    ctx.setLineDash([10 / cameraZoom, 10 / cameraZoom]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                trackData.controlNodes.forEach(node => {
+                    const screenPt = worldToScreen(node.x, node.y);
+                    const screenInner = worldToScreen(node.innerX, node.innerY);
+                    const screenOuter = worldToScreen(node.outerX, node.outerY);
+
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0); // Drop out of translate briefly for pure screen space lines
+
+                    ctx.beginPath();
+                    ctx.moveTo(screenInner.x, screenInner.y); ctx.lineTo(screenOuter.x, screenOuter.y);
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)'; ctx.lineWidth = 1.5;
+                    ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
+
+                    ctx.beginPath(); ctx.arc(screenInner.x, screenInner.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#10b981'; ctx.fill();
+
+                    ctx.beginPath(); ctx.arc(screenOuter.x, screenOuter.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#22d3ee'; ctx.fill();
+
+                    ctx.beginPath(); ctx.arc(screenPt.x, screenPt.y, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#facc15'; ctx.fill();
+                    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.restore();
+                });
+            }
+
+            ctx.restore(); // Drop out of world camera matrix
+
+            // --- SCREEN SPACE LABELS ---
+            const drawScreenLabel = (idx, text, color, directionOffset = false) => {
+                if (idx === -1) return;
                 let pt = trackData.centerline[idx];
+
                 let ptNext;
-                if (trackData.direction === 'CCW') {
+                if (directionOffset && trackData.direction === 'CCW') {
                     ptNext = trackData.centerline[(idx - 1 + numPts) % numPts];
                 } else {
                     ptNext = trackData.centerline[(idx + 1) % numPts];
@@ -1231,544 +1668,441 @@
                 let len = Math.hypot(dirX, dirY);
                 if (len > 0) { dirX /= len; dirY /= len; }
 
-                ctx.save();
-                ctx.translate(pt.x, pt.y);
-                ctx.rotate(Math.atan2(dirY, dirX));
+                let nx = -dirY;
+                let ny = dirX;
 
-                const halfW = scaledTrackWidth / 2;
+                const offset = 45;
+                const screenPt = worldToScreen(pt.x, pt.y);
+                const labelX = screenPt.x + nx * offset;
+                const labelY = screenPt.y + ny * offset;
 
-                // Solid white Start line
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(-Math.max(1.5/cameraZoom, scaledTrackWidth * 0.03)/2, -halfW, Math.max(1.5/cameraZoom, scaledTrackWidth * 0.03), scaledTrackWidth);
-
-                // FIA Starting Box Generation
-                const gridSpacingMeters = 8;
-                const gridSpacingPixels = gridSpacingMeters / metersPerPixel;
-                const boxWidth = 2.5 / metersPerPixel;
-                const boxLength = 6.0 / metersPerPixel;
-                const numCars = 20;
-
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1.5 / cameraZoom;
-
-                for (let i = 0; i < numCars; i++) {
-                    // Stagger backwards from S/F line
-                    let distBack = (i + 1) * gridSpacingPixels;
-                    let sideOffset = (i % 2 === 0) ? (halfW / 2) : (-halfW / 2);
-                    let startX = -distBack;
-
-                    // Box Outline
-                    ctx.strokeRect(startX - boxLength, sideOffset - boxWidth/2, boxLength, boxWidth);
-
-                    // Box Start Hash
-                    ctx.beginPath();
-                    ctx.moveTo(startX, sideOffset - boxWidth/2 - (1/metersPerPixel));
-                    ctx.lineTo(startX, sideOffset + boxWidth/2 + (1/metersPerPixel));
-                    ctx.lineWidth = 2.5 / cameraZoom;
-                    ctx.stroke();
-                }
-
-                ctx.restore();
-            };
-
-            drawFIAGrid(sfIndex);
-        }
-
-        // --- Render Control Nodes (If Toggled) ---
-        if (showNodes) {
-            if (viewingPassIndex > 0 && trackData.controlNodes.length > 0) {
                 ctx.beginPath();
-                ctx.moveTo(trackData.controlNodes[0].x, trackData.controlNodes[0].y);
-                for (let i = 1; i < trackData.controlNodes.length; i++) {
-                    ctx.lineTo(trackData.controlNodes[i].x, trackData.controlNodes[i].y);
-                }
-                ctx.closePath();
-                ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
-                ctx.lineWidth = 1.5 / cameraZoom;
-                ctx.setLineDash([10 / cameraZoom, 10 / cameraZoom]);
+                ctx.moveTo(screenPt.x + nx * (scaledTrackWidth / 2 * cameraZoom), screenPt.y + ny * (scaledTrackWidth / 2 * cameraZoom));
+                ctx.lineTo(labelX - nx * 15, labelY - ny * 15);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 3]);
                 ctx.stroke();
                 ctx.setLineDash([]);
-            }
 
-            trackData.controlNodes.forEach(node => {
-                const screenPt = worldToScreen(node.x, node.y);
-                const screenInner = worldToScreen(node.innerX, node.innerY);
-                const screenOuter = worldToScreen(node.outerX, node.outerY);
-
-                ctx.save();
-                ctx.setTransform(1, 0, 0, 1, 0, 0); // Drop out of translate briefly for pure screen space lines
-
-                ctx.beginPath();
-                ctx.moveTo(screenInner.x, screenInner.y); ctx.lineTo(screenOuter.x, screenOuter.y);
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)'; ctx.lineWidth = 1.5;
-                ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
-
-                ctx.beginPath(); ctx.arc(screenInner.x, screenInner.y, 4, 0, Math.PI * 2);
-                ctx.fillStyle = '#10b981'; ctx.fill();
-
-                ctx.beginPath(); ctx.arc(screenOuter.x, screenOuter.y, 4, 0, Math.PI * 2);
-                ctx.fillStyle = '#22d3ee'; ctx.fill();
-
-                ctx.beginPath(); ctx.arc(screenPt.x, screenPt.y, 5, 0, Math.PI * 2);
-                ctx.fillStyle = '#facc15'; ctx.fill();
-                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
-                ctx.restore();
-            });
-        }
-
-        ctx.restore(); // Drop out of world camera matrix
-
-        // --- SCREEN SPACE LABELS ---
-        const drawScreenLabel = (idx, text, color, directionOffset = false) => {
-            if(idx === -1) return;
-            let pt = trackData.centerline[idx];
-
-            let ptNext;
-            if (directionOffset && trackData.direction === 'CCW') {
-                ptNext = trackData.centerline[(idx - 1 + numPts) % numPts];
-            } else {
-                ptNext = trackData.centerline[(idx + 1) % numPts];
-            }
-
-            let dirX = ptNext.x - pt.x;
-            let dirY = ptNext.y - pt.y;
-            let len = Math.hypot(dirX, dirY);
-            if (len > 0) { dirX /= len; dirY /= len; }
-
-            let nx = -dirY;
-            let ny = dirX;
-
-            const offset = 45;
-            const screenPt = worldToScreen(pt.x, pt.y);
-            const labelX = screenPt.x + nx * offset;
-            const labelY = screenPt.y + ny * offset;
-
-            ctx.beginPath();
-            ctx.moveTo(screenPt.x + nx * (scaledTrackWidth/2 * cameraZoom), screenPt.y + ny * (scaledTrackWidth/2 * cameraZoom));
-            ctx.lineTo(labelX - nx * 15, labelY - ny * 15);
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 1;
-            ctx.setLineDash([2, 3]);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            ctx.font = 'bold 11px monospace';
-            const tw = ctx.measureText(text).width;
-            const boxW = tw + 12; const boxH = 20;
-
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(labelX - boxW/2, labelY - boxH/2, boxW, boxH);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(labelX - boxW/2, labelY - boxH/2, boxW, boxH);
-
-            ctx.fillStyle = '#000000';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(text, labelX, labelY);
-        };
-
-        if (showSectors) {
-            drawScreenLabel(sector1EndIdx, "S1 | S2", "#a855f7", false);
-            drawScreenLabel(sector2EndIdx, "S2 | S3", "#f97316", false);
-        }
-
-        drawScreenLabel(sfIndex, "START / FINISH", "#000000", true);
-
-        // Turn Corner Labels
-        if (showTurns) {
-            displayCorners.forEach((corner, idx) => {
-                const screenApex = worldToScreen(corner.coord.x, corner.coord.y);
-
-                ctx.beginPath();
-                ctx.arc(screenApex.x, screenApex.y, 4, 0, Math.PI * 2);
-                ctx.fillStyle = '#ef4444';
-                ctx.fill();
-
-                // Position the label beautifully on the inside of the turn (opposite of outer boundary)
-                const separationOffset = 25;
-                const labelX = screenApex.x - corner.nx * separationOffset;
-                const labelY = screenApex.y - corner.ny * separationOffset;
-
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-                ctx.strokeStyle = '#475569';
-                ctx.lineWidth = 1;
-
-                const labelText = `T${idx + 1}`;
                 ctx.font = 'bold 11px monospace';
-                const labelWidth = ctx.measureText(labelText).width;
-                const boxW = labelWidth + 12;
-                const boxH = 18;
+                const tw = ctx.measureText(text).width;
+                const boxW = tw + 12; const boxH = 20;
 
+                ctx.fillStyle = '#ffffff';
                 ctx.fillRect(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
                 ctx.strokeRect(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH);
 
-                ctx.fillStyle = corner.direction === 'Left' ? '#4ade80' : '#fbbf24';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(labelText, labelX, labelY);
-            });
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(text, labelX, labelY);
+            };
+
+            if (showSectors) {
+                drawScreenLabel(sector1EndIdx, "S1 | S2", "#a855f7", false);
+                drawScreenLabel(sector2EndIdx, "S2 | S3", "#f97316", false);
+            }
+
+            drawScreenLabel(sfIndex, "START / FINISH", "#000000", true);
+
+            // Turn Corner Labels
+            if (showTurns) {
+                displayCorners.forEach((corner, idx) => {
+                    const screenApex = worldToScreen(corner.coord.x, corner.coord.y);
+
+                    ctx.beginPath();
+                    ctx.arc(screenApex.x, screenApex.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fill();
+
+                    // Position the label beautifully on the inside of the turn (opposite of outer boundary)
+                    const separationOffset = 25;
+                    const labelX = screenApex.x - corner.nx * separationOffset;
+                    const labelY = screenApex.y - corner.ny * separationOffset;
+
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 1;
+
+                    const labelText = `T${idx + 1}`;
+                    ctx.font = 'bold 11px monospace';
+                    const labelWidth = ctx.measureText(labelText).width;
+                    const boxW = labelWidth + 12;
+                    const boxH = 18;
+
+                    ctx.fillRect(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH);
+                    ctx.strokeRect(labelX - boxW / 2, labelY - boxH / 2, boxW, boxH);
+
+                    ctx.fillStyle = corner.direction === 'Left' ? '#4ade80' : '#fbbf24';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelText, labelX, labelY);
+                });
+            }
+
+            // --- Render Interactive Ruler Tool ---
+            if (rulerActive) {
+                const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
+                const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
+
+                ctx.beginPath();
+                ctx.moveTo(sp1.x, sp1.y);
+                ctx.lineTo(sp2.x, sp2.y);
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath(); ctx.arc(sp1.x, sp1.y, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(sp2.x, sp2.y, 7, 0, Math.PI * 2); ctx.fill();
+
+                const midX = (sp1.x + sp2.x) / 2;
+                const midY = (sp1.y + sp2.y) / 2;
+
+                const distPixels = Math.hypot(rulerP2.x - rulerP1.x, rulerP2.y - rulerP1.y);
+                const distMeters = distPixels * metersPerPixel;
+
+                const text = `${distMeters.toFixed(1)} m`;
+                ctx.font = 'bold 13px monospace';
+                const tw = ctx.measureText(text).width;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.fillRect(midX - tw / 2 - 6, midY - 12, tw + 12, 24);
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(midX - tw / 2 - 6, midY - 12, tw + 12, 24);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(text, midX, midY);
+            }
         }
 
-        // --- Render Interactive Ruler Tool ---
-        if (rulerActive) {
-            const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
-            const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
+        // --- Dynamic Slider UI Injection ---
+        function renderDynamicSliders() {
+            const passesVal = parseInt(document.getElementById('passes-slider').value, 10);
+            document.getElementById('passes-val').textContent = `${passesVal} Passes`;
 
-            ctx.beginPath();
-            ctx.moveTo(sp1.x, sp1.y);
-            ctx.lineTo(sp2.x, sp2.y);
-            ctx.strokeStyle = '#f43f5e';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([6, 6]);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            const container = document.getElementById('dynamic-pass-container');
+            container.innerHTML = '';
 
-            ctx.fillStyle = '#f43f5e';
-            ctx.beginPath(); ctx.arc(sp1.x, sp1.y, 7, 0, Math.PI*2); ctx.fill();
-            ctx.beginPath(); ctx.arc(sp2.x, sp2.y, 7, 0, Math.PI*2); ctx.fill();
+            const minLimits = [4, 8, 16, 32, 64];
+            const maxLimits = [12, 30, 60, 100, 200];
 
-            const midX = (sp1.x + sp2.x) / 2;
-            const midY = (sp1.y + sp2.y) / 2;
+            for (let i = 0; i < passesVal; i++) {
+                const min = minLimits[i]; const max = maxLimits[i];
 
-            const distPixels = Math.hypot(rulerP2.x - rulerP1.x, rulerP2.y - rulerP1.y);
-            const distMeters = distPixels * metersPerPixel;
+                const div = document.createElement('div');
+                div.className = 'space-y-1';
 
-            const text = `${distMeters.toFixed(1)} m`;
-            ctx.font = 'bold 13px monospace';
-            const tw = ctx.measureText(text).width;
-
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-            ctx.fillRect(midX - tw/2 - 6, midY - 12, tw + 12, 24);
-            ctx.strokeStyle = '#f43f5e';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(midX - tw/2 - 6, midY - 12, tw + 12, 24);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(text, midX, midY);
-        }
-    }
-
-    // --- Dynamic Slider UI Injection ---
-    function renderDynamicSliders() {
-        const passesVal = parseInt(document.getElementById('passes-slider').value, 10);
-        document.getElementById('passes-val').textContent = `${passesVal} Passes`;
-
-        const container = document.getElementById('dynamic-pass-container');
-        container.innerHTML = '';
-
-        const minLimits = [4, 8, 16, 32, 64];
-        const maxLimits = [12, 30, 60, 100, 200];
-
-        for (let i = 0; i < passesVal; i++) {
-            const min = minLimits[i]; const max = maxLimits[i];
-
-            const div = document.createElement('div');
-            div.className = 'space-y-1';
-
-            const header = document.createElement('div');
-            header.className = 'flex justify-between items-center';
-            header.innerHTML = `
-                <label class="text-xs font-semibold text-slate-300">Pass ${i+1} Nodes</label>
+                const header = document.createElement('div');
+                header.className = 'flex justify-between items-center';
+                header.innerHTML = `
+                <label class="text-xs font-semibold text-slate-300">Pass ${i + 1} Nodes</label>
                 <span id="pass-node-val-${i}" class="text-xs text-purple-400 font-mono font-bold">${userPassNodeConfigs[i]}</span>
             `;
 
-            const slider = document.createElement('input');
-            slider.type = 'range'; slider.min = min; slider.max = max; slider.value = userPassNodeConfigs[i];
-            slider.className = 'w-full accent-purple-500 bg-slate-700 h-1.5 rounded-lg appearance-none cursor-pointer';
+                const slider = document.createElement('input');
+                slider.type = 'range'; slider.min = min; slider.max = max; slider.value = userPassNodeConfigs[i];
+                slider.className = 'w-full accent-purple-500 bg-slate-700 h-1.5 rounded-lg appearance-none cursor-pointer';
 
-            slider.addEventListener('input', (e) => {
-                userPassNodeConfigs[i] = parseInt(e.target.value, 10);
-                document.getElementById(`pass-node-val-${i}`).textContent = userPassNodeConfigs[i];
-            });
+                slider.addEventListener('input', (e) => {
+                    userPassNodeConfigs[i] = parseInt(e.target.value, 10);
+                    document.getElementById(`pass-node-val-${i}`).textContent = userPassNodeConfigs[i];
+                });
 
-            div.appendChild(header); div.appendChild(slider);
-            container.appendChild(div);
+                div.appendChild(header); div.appendChild(slider);
+                container.appendChild(div);
+            }
         }
-    }
 
-    function runEngine(reCenter = true) {
-        const seed = document.getElementById('seed-input').value.trim() || 'Zandvoort2026';
-        const lengthKm = parseFloat(document.getElementById('length-slider').value);
-        const trackWidth = parseInt(document.getElementById('width-slider').value, 10);
-        const straightBias = parseInt(document.getElementById('straight-bias-slider').value, 10);
-        const asymmetry = parseInt(document.getElementById('asymmetry-slider').value, 10);
-        const direction = document.getElementById('direction-select').value;
-        const numPasses = parseInt(document.getElementById('passes-slider').value, 10);
+        function runEngine(reCenter = true) {
+            const seed = document.getElementById('seed-input').value.trim() || 'Zandvoort2026';
+            const lengthKm = parseFloat(document.getElementById('length-slider').value);
+            const trackWidth = parseInt(document.getElementById('width-slider').value, 10);
+            const straightBias = parseInt(document.getElementById('straight-bias-slider').value, 10);
+            const asymmetry = parseInt(document.getElementById('asymmetry-slider').value, 10);
+            const direction = document.getElementById('direction-select').value;
+            const numPasses = parseInt(document.getElementById('passes-slider').value, 10);
 
-        const currentPassNodes = userPassNodeConfigs.slice(0, numPasses);
+            const currentPassNodes = userPassNodeConfigs.slice(0, numPasses);
 
-        trackPassesGlobalData = generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, currentPassNodes);
-        viewingPassIndex = numPasses - 1;
+            trackPassesGlobalData = generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, currentPassNodes);
+            viewingPassIndex = numPasses - 1;
 
-        if (reCenter) {
-            autoScaleView(document.getElementById('track-canvas'), trackPassesGlobalData[viewingPassIndex]);
+            if (reCenter) {
+                autoScaleView(document.getElementById('track-canvas'), trackPassesGlobalData[viewingPassIndex]);
+            }
+            renderTrack(document.getElementById('track-canvas'), lengthKm);
         }
-        renderTrack(document.getElementById('track-canvas'), lengthKm);
-    }
 
-    // --- Interactive Viewport Event Hooks ---
-    const canvasContainer = document.getElementById('canvas-container');
-    const canvas = document.getElementById('track-canvas');
+        // --- Interactive Viewport Event Hooks ---
+        const canvasContainer = document.getElementById('canvas-container');
+        const canvas = document.getElementById('track-canvas');
 
-    document.getElementById('camera-ruler').addEventListener('click', () => {
-        rulerActive = !rulerActive;
-        const btn = document.getElementById('camera-ruler');
-        if (rulerActive) {
-            btn.classList.replace('bg-slate-800', 'bg-blue-600');
-            btn.classList.replace('hover:bg-slate-700', 'hover:bg-blue-500');
+        document.getElementById('camera-ruler').addEventListener('click', () => {
+            rulerActive = !rulerActive;
+            const btn = document.getElementById('camera-ruler');
+            if (rulerActive) {
+                btn.classList.replace('bg-slate-800', 'bg-blue-600');
+                btn.classList.replace('hover:bg-slate-700', 'hover:bg-blue-500');
+                const rect = canvas.getBoundingClientRect();
+                const cx = rect.width / 2;
+                const cy = rect.height / 2;
+                rulerP1 = { x: (cx - 80 - cameraPanX) / cameraZoom, y: (cy - cameraPanY) / cameraZoom };
+                rulerP2 = { x: (cx + 80 - cameraPanX) / cameraZoom, y: (cy - cameraPanY) / cameraZoom };
+            } else {
+                btn.classList.replace('bg-blue-600', 'bg-slate-800');
+                btn.classList.replace('hover:bg-blue-500', 'hover:bg-slate-700');
+            }
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
+
+        canvasContainer.addEventListener('mousedown', (e) => {
             const rect = canvas.getBoundingClientRect();
-            const cx = rect.width / 2;
-            const cy = rect.height / 2;
-            rulerP1 = { x: (cx - 80 - cameraPanX) / cameraZoom, y: (cy - cameraPanY) / cameraZoom };
-            rulerP2 = { x: (cx + 80 - cameraPanX) / cameraZoom, y: (cy - cameraPanY) / cameraZoom };
-        } else {
-            btn.classList.replace('bg-blue-600', 'bg-slate-800');
-            btn.classList.replace('hover:bg-blue-500', 'hover:bg-slate-700');
-        }
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    });
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
 
-    canvasContainer.addEventListener('mousedown', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+            if (rulerActive) {
+                const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
+                const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
+                if (Math.hypot(mouseX - sp1.x, mouseY - sp1.y) < 20) {
+                    rulerDraggingNode = 1;
+                    return;
+                }
+                if (Math.hypot(mouseX - sp2.x, mouseY - sp2.y) < 20) {
+                    rulerDraggingNode = 2;
+                    return;
+                }
+            }
 
-        if (rulerActive) {
-            const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
-            const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
-            if (Math.hypot(mouseX - sp1.x, mouseY - sp1.y) < 20) {
-                rulerDraggingNode = 1;
+            isDragging = true;
+            canvasContainer.classList.add('grabbing');
+            canvasContainer.classList.remove('grab');
+            dragStartX = mouseX - cameraPanX;
+            dragStartY = mouseY - cameraPanY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            if (rulerDraggingNode > 0) {
+                const worldX = (mouseX - cameraPanX) / cameraZoom;
+                const worldY = (mouseY - cameraPanY) / cameraZoom;
+                if (rulerDraggingNode === 1) rulerP1 = { x: worldX, y: worldY };
+                if (rulerDraggingNode === 2) rulerP2 = { x: worldX, y: worldY };
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
                 return;
             }
-            if (Math.hypot(mouseX - sp2.x, mouseY - sp2.y) < 20) {
-                rulerDraggingNode = 2;
-                return;
-            }
-        }
 
-        isDragging = true;
-        canvasContainer.classList.add('grabbing');
-        canvasContainer.classList.remove('grab');
-        dragStartX = mouseX - cameraPanX;
-        dragStartY = mouseY - cameraPanY;
-    });
+            if (!isDragging) return;
+            cameraPanX = mouseX - dragStartX;
+            cameraPanY = mouseY - dragStartY;
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
 
-    window.addEventListener('mousemove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        window.addEventListener('mouseup', () => {
+            rulerDraggingNode = 0;
+            isDragging = false;
+            canvasContainer.classList.remove('grabbing');
+            canvasContainer.classList.add('grab');
+        });
 
-        if (rulerDraggingNode > 0) {
+        canvasContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = 1.1;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
             const worldX = (mouseX - cameraPanX) / cameraZoom;
             const worldY = (mouseY - cameraPanY) / cameraZoom;
-            if (rulerDraggingNode === 1) rulerP1 = { x: worldX, y: worldY };
-            if (rulerDraggingNode === 2) rulerP2 = { x: worldX, y: worldY };
+
+            if (e.deltaY < 0) {
+                cameraZoom *= zoomFactor;
+            } else {
+                cameraZoom /= zoomFactor;
+            }
+
+            cameraPanX = mouseX - worldX * cameraZoom;
+            cameraPanY = mouseY - worldY * cameraZoom;
+
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-            return;
-        }
+        }, { passive: false });
 
-        if (!isDragging) return;
-        cameraPanX = mouseX - dragStartX;
-        cameraPanY = mouseY - dragStartY;
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    });
+        // Touch gesture controls
+        let touchStartDist = 0;
+        canvasContainer.addEventListener('touchstart', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const touchX = e.touches[0].clientX - rect.left;
+            const touchY = e.touches[0].clientY - rect.top;
 
-    window.addEventListener('mouseup', () => {
-        rulerDraggingNode = 0;
-        isDragging = false;
-        canvasContainer.classList.remove('grabbing');
-        canvasContainer.classList.add('grab');
-    });
+            if (e.touches.length === 1 && rulerActive) {
+                const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
+                const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
+                if (Math.hypot(touchX - sp1.x, touchY - sp1.y) < 30) {
+                    rulerDraggingNode = 1;
+                    return;
+                }
+                if (Math.hypot(touchX - sp2.x, touchY - sp2.y) < 30) {
+                    rulerDraggingNode = 2;
+                    return;
+                }
+            }
 
-    canvasContainer.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const zoomFactor = 1.1;
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStartX = touchX - cameraPanX;
+                dragStartY = touchY - cameraPanY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                touchStartDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+            }
+        });
 
-        const worldX = (mouseX - cameraPanX) / cameraZoom;
-        const worldY = (mouseY - cameraPanY) / cameraZoom;
+        canvasContainer.addEventListener('touchmove', (e) => {
+            const rect = canvas.getBoundingClientRect();
 
-        if (e.deltaY < 0) {
-            cameraZoom *= zoomFactor;
-        } else {
-            cameraZoom /= zoomFactor;
-        }
+            if (rulerDraggingNode > 0 && e.touches.length === 1) {
+                const touchX = e.touches[0].clientX - rect.left;
+                const touchY = e.touches[0].clientY - rect.top;
+                const worldX = (touchX - cameraPanX) / cameraZoom;
+                const worldY = (touchY - cameraPanY) / cameraZoom;
 
-        cameraPanX = mouseX - worldX * cameraZoom;
-        cameraPanY = mouseY - worldY * cameraZoom;
+                if (rulerDraggingNode === 1) rulerP1 = { x: worldX, y: worldY };
+                if (rulerDraggingNode === 2) rulerP2 = { x: worldX, y: worldY };
 
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    }, { passive: false });
-
-    // Touch gesture controls
-    let touchStartDist = 0;
-    canvasContainer.addEventListener('touchstart', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const touchX = e.touches[0].clientX - rect.left;
-        const touchY = e.touches[0].clientY - rect.top;
-
-        if (e.touches.length === 1 && rulerActive) {
-            const sp1 = worldToScreen(rulerP1.x, rulerP1.y);
-            const sp2 = worldToScreen(rulerP2.x, rulerP2.y);
-            if (Math.hypot(touchX - sp1.x, touchY - sp1.y) < 30) {
-                rulerDraggingNode = 1;
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
                 return;
             }
-            if (Math.hypot(touchX - sp2.x, touchY - sp2.y) < 30) {
-                rulerDraggingNode = 2;
-                return;
-            }
-        }
 
-        if (e.touches.length === 1) {
-            isDragging = true;
-            dragStartX = touchX - cameraPanX;
-            dragStartY = touchY - cameraPanY;
-        } else if (e.touches.length === 2) {
+            if (isDragging && e.touches.length === 1) {
+                const touchX = e.touches[0].clientX - rect.left;
+                const touchY = e.touches[0].clientY - rect.top;
+                cameraPanX = touchX - dragStartX;
+                cameraPanY = touchY - dragStartY;
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+            } else if (e.touches.length === 2) {
+                const currentDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const zoomFactor = currentDist / touchStartDist;
+
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                const localMidX = midX - rect.left;
+                const localMidY = midY - rect.top;
+
+                const worldX = (localMidX - cameraPanX) / cameraZoom;
+                const worldY = (localMidY - cameraPanY) / cameraZoom;
+
+                cameraZoom *= (zoomFactor - 1) * 0.1 + 1;
+                cameraPanX = localMidX - worldX * cameraZoom;
+                cameraPanY = localMidY - worldY * cameraZoom;
+
+                touchStartDist = currentDist;
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+            }
+        });
+
+        canvasContainer.addEventListener('touchend', () => {
+            rulerDraggingNode = 0;
             isDragging = false;
-            touchStartDist = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
-        }
-    });
+        });
 
-    canvasContainer.addEventListener('touchmove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-
-        if (rulerDraggingNode > 0 && e.touches.length === 1) {
-            const touchX = e.touches[0].clientX - rect.left;
-            const touchY = e.touches[0].clientY - rect.top;
-            const worldX = (touchX - cameraPanX) / cameraZoom;
-            const worldY = (touchY - cameraPanY) / cameraZoom;
-
-            if (rulerDraggingNode === 1) rulerP1 = { x: worldX, y: worldY };
-            if (rulerDraggingNode === 2) rulerP2 = { x: worldX, y: worldY };
-
+        document.getElementById('camera-zoom-in').addEventListener('click', () => {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2; const cy = rect.height / 2;
+            const worldX = (cx - cameraPanX) / cameraZoom; const worldY = (cy - cameraPanY) / cameraZoom;
+            cameraZoom *= 1.25; cameraPanX = cx - worldX * cameraZoom; cameraPanY = cy - worldY * cameraZoom;
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-            return;
-        }
+        });
 
-        if (isDragging && e.touches.length === 1) {
-            const touchX = e.touches[0].clientX - rect.left;
-            const touchY = e.touches[0].clientY - rect.top;
-            cameraPanX = touchX - dragStartX;
-            cameraPanY = touchY - dragStartY;
+        document.getElementById('camera-zoom-out').addEventListener('click', () => {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2; const cy = rect.height / 2;
+            const worldX = (cx - cameraPanX) / cameraZoom; const worldY = (cy - cameraPanY) / cameraZoom;
+            cameraZoom /= 1.25; cameraPanX = cx - worldX * cameraZoom; cameraPanY = cy - worldY * cameraZoom;
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-        } else if (e.touches.length === 2) {
-            const currentDist = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
-            const zoomFactor = currentDist / touchStartDist;
+        });
 
-            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-            const localMidX = midX - rect.left;
-            const localMidY = midY - rect.top;
-
-            const worldX = (localMidX - cameraPanX) / cameraZoom;
-            const worldY = (localMidY - cameraPanY) / cameraZoom;
-
-            cameraZoom *= (zoomFactor - 1) * 0.1 + 1;
-            cameraPanX = localMidX - worldX * cameraZoom;
-            cameraPanY = localMidY - worldY * cameraZoom;
-
-            touchStartDist = currentDist;
-            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-        }
-    });
-
-    canvasContainer.addEventListener('touchend', () => {
-        rulerDraggingNode = 0;
-        isDragging = false;
-    });
-
-    document.getElementById('camera-zoom-in').addEventListener('click', () => {
-        const rect = canvas.getBoundingClientRect();
-        const cx = rect.width / 2; const cy = rect.height / 2;
-        const worldX = (cx - cameraPanX) / cameraZoom; const worldY = (cy - cameraPanY) / cameraZoom;
-        cameraZoom *= 1.25; cameraPanX = cx - worldX * cameraZoom; cameraPanY = cy - worldY * cameraZoom;
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    });
-
-    document.getElementById('camera-zoom-out').addEventListener('click', () => {
-        const rect = canvas.getBoundingClientRect();
-        const cx = rect.width / 2; const cy = rect.height / 2;
-        const worldX = (cx - cameraPanX) / cameraZoom; const worldY = (cy - cameraPanY) / cameraZoom;
-        cameraZoom /= 1.25; cameraPanX = cx - worldX * cameraZoom; cameraPanY = cy - worldY * cameraZoom;
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    });
-
-    document.getElementById('camera-reset').addEventListener('click', () => {
-        autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
-        renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-    });
-
-    // Real-time Visual Overlays Checkboxes
-    document.getElementById('toggle-runoff').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
-    document.getElementById('toggle-kerbs').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
-    document.getElementById('toggle-sectors').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
-    document.getElementById('toggle-turns').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
-    document.getElementById('toggle-nodes').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
-
-    // Real-time slider feedback listeners
-    document.getElementById('passes-slider').addEventListener('input', () => {
-        renderDynamicSliders();
-    });
-    document.getElementById('length-slider').addEventListener('input', (e) => {
-        document.getElementById('length-val').textContent = `${parseFloat(e.target.value).toFixed(1)} km`;
-    });
-    document.getElementById('width-slider').addEventListener('input', (e) => {
-        document.getElementById('width-val').textContent = `${e.target.value}m`;
-    });
-    document.getElementById('straight-bias-slider').addEventListener('input', (e) => {
-        document.getElementById('straight-bias-val').textContent = `${e.target.value}%`;
-    });
-    document.getElementById('asymmetry-slider').addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        const el = document.getElementById('asymmetry-val');
-        if (val === 0) el.textContent = "Symmetric";
-        else if (val < 0) el.textContent = `Left-Heavy (${Math.abs(val)})`;
-        else el.textContent = `Right-Heavy (${val})`;
-    });
-    document.getElementById('direction-select').addEventListener('change', () => runEngine(false));
-
-    document.getElementById('generate-btn').addEventListener('click', () => runEngine(true));
-    document.getElementById('seed-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); runEngine(true); }
-    });
-
-    window.addEventListener('keydown', (e) => {
-        if (trackPassesGlobalData.length === 0) return;
-        if (document.activeElement === document.getElementById('seed-input')) return;
-
-        if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            viewingPassIndex = Math.max(0, viewingPassIndex - 1);
+        document.getElementById('camera-reset').addEventListener('click', () => {
             autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-        } else if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            viewingPassIndex = Math.min(trackPassesGlobalData.length - 1, viewingPassIndex + 1);
-            autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
-            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-        }
-    });
+        });
 
-    window.addEventListener('resize', () => {
-        if (trackPassesGlobalData.length > 0) {
-            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
-        }
-    });
+        // Real-time Visual Overlays Checkboxes
+        document.getElementById('toggle-runoff').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-kerbs').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-sectors').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-turns').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-nodes').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
 
-    window.onload = () => {
-        renderDynamicSliders();
-        runEngine(true);
-    };
-</script>
+        // Real-time slider feedback listeners
+        document.getElementById('passes-slider').addEventListener('input', () => {
+            renderDynamicSliders();
+        });
+        document.getElementById('length-slider').addEventListener('input', (e) => {
+            document.getElementById('length-val').textContent = `${parseFloat(e.target.value).toFixed(1)} km`;
+        });
+        document.getElementById('width-slider').addEventListener('input', (e) => {
+            document.getElementById('width-val').textContent = `${e.target.value}m`;
+        });
+        document.getElementById('straight-bias-slider').addEventListener('input', (e) => {
+            document.getElementById('straight-bias-val').textContent = `${e.target.value}%`;
+        });
+        document.getElementById('asymmetry-slider').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            const el = document.getElementById('asymmetry-val');
+            if (val === 0) el.textContent = "Symmetric";
+            else if (val < 0) el.textContent = `Left-Heavy (${Math.abs(val)})`;
+            else el.textContent = `Right-Heavy (${val})`;
+        });
+        document.getElementById('direction-select').addEventListener('change', () => runEngine(false));
+
+        document.getElementById('generate-btn').addEventListener('click', () => runEngine(true));
+        document.getElementById('seed-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); runEngine(true); }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (trackPassesGlobalData.length === 0) return;
+            if (document.activeElement === document.getElementById('seed-input')) return;
+
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                viewingPassIndex = Math.max(0, viewingPassIndex - 1);
+                autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                viewingPassIndex = Math.min(trackPassesGlobalData.length - 1, viewingPassIndex + 1);
+                autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (trackPassesGlobalData.length > 0) {
+                renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+            }
+        });
+
+        window.onload = () => {
+            renderDynamicSliders();
+            runEngine(true);
+        };
+    </script>
 </body>
+
 </html>

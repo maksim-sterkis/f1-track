@@ -27,12 +27,7 @@
 
 <body class="min-h-screen p-6 md:p-12">
     <div class="max-w-7xl mx-auto space-y-8">
-        <!-- Header -->
-        <header class="border-b border-slate-700 pb-4">
-            <h1 class="text-3xl font-bold tracking-tight text-white font-mono">Procedural Math Engine</h1>
-            <p class="text-slate-400 mt-1">Advanced track layout generator featuring uniform width ribbons, clean
-                double-loop boundaries, interactive camera controls, and FIA-standard kerbing/run-offs.</p>
-        </header>
+
 
         <!-- Main Workspace -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -160,6 +155,10 @@
                             class="accent-blue-500 w-4 h-4 cursor-pointer">
                     </div>
                     <div class="flex items-center justify-between">
+                        <label for="toggle-sf" class="text-sm font-medium text-slate-300">Show S/F Label</label>
+                        <input type="checkbox" id="toggle-sf" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
                         <label for="toggle-turns" class="text-sm font-medium text-slate-300">Show Turn Numbers</label>
                         <input type="checkbox" id="toggle-turns" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
                     </div>
@@ -174,6 +173,18 @@
                     class="w-full py-3 mt-4 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors duration-200 shadow-lg shadow-blue-900/20">
                     Generate Track Layout
                 </button>
+
+                <!-- Engine Toggle -->
+                <div class="mt-3 flex items-center justify-between bg-slate-800 p-3 rounded-lg border border-slate-700">
+                    <div>
+                        <div class="text-sm font-bold text-slate-200">Analysis Engine</div>
+                        <div class="text-xs text-slate-400">Corner detection logic</div>
+                    </div>
+                    <button id="engine-toggle-btn"
+                        class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-1.5 px-3 rounded transition-colors border border-slate-600">
+                        Version 1 (Legacy)
+                    </button>
+                </div>
             </div>
 
             <!-- Output Visualizer (Right) -->
@@ -207,9 +218,39 @@
                             <button id="camera-zoom-out"
                                 class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded font-bold text-sm"
                                 title="Zoom Out">-</button>
+                            <div class="flex gap-1">
+                                <button id="camera-rot-left"
+                                    class="flex-1 p-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-sm"
+                                    title="Rotate Left">↺</button>
+                                <button id="camera-rot-right"
+                                    class="flex-1 p-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-sm"
+                                    title="Rotate Right">↻</button>
+                            </div>
+                            <div class="flex flex-col gap-1 mt-1 mb-1">
+                                <label for="camera-rot-slider"
+                                    class="text-[10px] text-slate-400 text-center uppercase tracking-wider">Rotate</label>
+                                <input type="range" id="camera-rot-slider" min="-180" max="180" value="0"
+                                    class="w-full h-1 bg-slate-700 appearance-none cursor-pointer">
+                            </div>
                             <button id="camera-reset"
                                 class="p-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs"
                                 title="Reset Camera">Reset</button>
+                        </div>
+
+
+
+                        <!-- Floating Node Info Panel -->
+                        <div id="html-node-info-panel" onmousedown="event.stopPropagation()"
+                            class="absolute hidden bg-slate-900/95 border-2 border-sky-400 p-3 rounded-lg shadow-xl w-64 pointer-events-auto z-50 transition-none">
+                            <div id="node-info-title" class="font-bold text-sky-400 mb-2 text-sm"></div>
+                            <div class="text-slate-200 mb-1 text-xs font-mono">Curvature: <span
+                                    id="node-info-curv"></span></div>
+                            <div class="text-slate-200 mb-1 text-xs">Direction: <span id="node-info-dir"></span></div>
+                            <div class="text-slate-200 mb-2 text-xs">Angle: <span id="node-info-angle"></span></div>
+                            <div class="text-slate-200 mb-2 text-xs">Track Pos: <span id="node-info-pos"></span></div>
+                            <div id="node-info-reason" class="text-slate-400 mb-3 text-[11px] italic"></div>
+                            <button id="node-info-rl-btn"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-1.5 rounded transition-colors"></button>
                         </div>
 
                         <canvas id="track-canvas" class="w-full h-full block"></canvas>
@@ -243,6 +284,20 @@
                         <span class="flex items-center gap-1.5 text-slate-200 font-bold">
                             <span class="w-3 h-3 bg-purple-500 rounded-sm inline-block"></span> Sectors
                         </span>
+                    </div>
+
+                    <!-- RL Terminal (Moved below viewport) -->
+                    <div id="rl-terminal-container"
+                        class="w-full mt-6 bg-slate-950 border border-slate-800 rounded-lg shadow-xl flex flex-col">
+                        <div
+                            class="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-900 rounded-t-lg">
+                            <span class="text-sm font-bold text-slate-300 font-mono">RL Data Terminal</span>
+                            <button onclick="document.getElementById('rl-terminal').innerHTML=''"
+                                class="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded bg-slate-800">Clear</button>
+                        </div>
+                        <div id="rl-terminal"
+                            class="p-4 h-64 overflow-y-auto text-xs font-mono text-green-400 whitespace-pre-wrap select-text cursor-text"
+                            style="user-select: text;"></div>
                     </div>
                 </div>
             </div>
@@ -380,6 +435,76 @@
             const metersPerPixel = targetLengthMeters / pixelLength;
             const scaledTrackWidth = trackWidth / metersPerPixel;
 
+            const isV4EngineLoc = window.engineVersion === 'v4';
+            if (isV4EngineLoc) {
+                // Guaranteed Anti-Bowtie Spline Relaxation
+                // Iteratively smooth points where local radius of curvature < half track width
+                const minRadius = scaledTrackWidth * 0.8; // 80% margin over half-width
+
+                for (let iter = 0; iter < 100; iter++) {
+                    let needsMoreSmoothing = false;
+                    const nextCenterline = [];
+                    for (let i = 0; i < numPts; i++) {
+                        // Use step=2 to exactly match the tangent calculation window used for boundary generation
+                        const prev = centerline[(i - 2 + numPts) % numPts];
+                        const curr = centerline[i];
+                        const next = centerline[(i + 2) % numPts];
+
+                        const a = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+                        const b = Math.hypot(next.x - curr.x, next.y - curr.y);
+                        const c = Math.hypot(next.x - prev.x, next.y - prev.y);
+                        const area = Math.abs((curr.x - prev.x) * (next.y - prev.y) - (curr.y - prev.y) * (next.x - prev.x)) * 0.5;
+
+                        let R = Infinity;
+                        if (area > 1e-8) R = (a * b * c) / (4 * area);
+
+                        // Check for sharp kinks or flat folds that have area ~0 but are actually sharp turns
+                        const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                        const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                        const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+                        let isSharpKink = false;
+                        if (len1 > 1e-5 && len2 > 1e-5) {
+                            const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                            if (dot < 0.8) isSharpKink = true; // Angle sharper than ~36 degrees
+                        }
+
+                        if (R < minRadius || isSharpKink) {
+                            const p1 = centerline[(i - 1 + numPts) % numPts];
+                            const p2 = centerline[(i + 1) % numPts];
+                            nextCenterline.push({
+                                x: curr.x * 0.5 + p1.x * 0.25 + p2.x * 0.25,
+                                y: curr.y * 0.5 + p1.y * 0.25 + p2.y * 0.25
+                            });
+                            needsMoreSmoothing = true;
+                        } else {
+                            nextCenterline.push({ x: curr.x, y: curr.y });
+                        }
+                    }
+                    for (let i = 0; i < numPts; i++) {
+                        centerline[i] = nextCenterline[i];
+                    }
+                    if (!needsMoreSmoothing) break;
+                }
+
+                // Global Micro-Smoothing Pass
+                // Ensures perfectly monotonic tangent progression to eliminate the last traces of boundary noise
+                for (let iter = 0; iter < 15; iter++) {
+                    const nextCenterline = [];
+                    for (let i = 0; i < numPts; i++) {
+                        const prev = centerline[(i - 1 + numPts) % numPts];
+                        const curr = centerline[i];
+                        const next = centerline[(i + 1) % numPts];
+                        nextCenterline.push({
+                            x: curr.x * 0.5 + prev.x * 0.25 + next.x * 0.25,
+                            y: curr.y * 0.5 + prev.y * 0.25 + next.y * 0.25
+                        });
+                    }
+                    for (let i = 0; i < numPts; i++) {
+                        centerline[i] = nextCenterline[i];
+                    }
+                }
+            }
+
             // Curvature Analysis
             const curvatures = [];
             const kStep = 6;
@@ -397,7 +522,9 @@
             }
 
             const smoothedCurvatures = [];
-            const smoothWindow = 6;
+            const isV2Engine = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+            const isV4Engine = window.engineVersion === 'v4';
+            const smoothWindow = isV4Engine ? 20 : (isV2Engine ? 20 : 6);
             for (let i = 0; i < numPts; i++) {
                 let sum = 0;
                 for (let w = -smoothWindow; w <= smoothWindow; w++) {
@@ -427,11 +554,156 @@
                 // lx, ly is the Left Normal (pointing left of travel direction)
                 const lx = ty;
                 const ly = -tx;
-
                 const halfWidth = scaledTrackWidth / 2;
 
                 leftBoundary.push({ x: centerline[i].x + lx * halfWidth, y: centerline[i].y + ly * halfWidth, nx: lx, ny: ly });
                 rightBoundary.push({ x: centerline[i].x + rx * halfWidth, y: centerline[i].y + ry * halfWidth, nx: rx, ny: ry });
+            }
+
+            if (window.engineVersion === 'v4') {
+                const untieSwallowtails = (boundary) => {
+                    const spots = [];
+                    for (let iter = 0; iter < 3; iter++) {
+                        let fixedAny = false;
+                        for (let i = 0; i < numPts; i++) {
+                            for (let j = i + 2; j < Math.min(numPts, i + 200); j++) {
+                                const p0 = boundary[i];
+                                const p1 = boundary[(i + 1) % numPts];
+                                const p2 = boundary[j];
+                                const p3 = boundary[(j + 1) % numPts];
+
+                                let s1_x = p1.x - p0.x, s1_y = p1.y - p0.y;
+                                let s2_x = p3.x - p2.x, s2_y = p3.y - p2.y;
+                                let denom = (-s2_x * s1_y + s1_x * s2_y);
+                                if (Math.abs(denom) < 0.0001) continue;
+
+                                let s = (-s1_y * (p0.x - p2.x) + s1_x * (p0.y - p2.y)) / denom;
+                                let t = (s2_x * (p0.y - p2.y) - s2_y * (p0.x - p2.x)) / denom;
+
+                                if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
+                                    // Found a swallowtail loop! Calculate exact crossing coordinate.
+                                    const ix = p0.x + (s * s1_x);
+                                    const iy = p0.y + (s * s1_y);
+
+                                    // Collapse the entire loop into the intersection point to untie the knot.
+                                    for (let k = i + 1; k <= j; k++) {
+                                        boundary[k].x = ix;
+                                        boundary[k].y = iy;
+                                    }
+                                    spots.push(Math.floor((i + j) / 2));
+                                    i = j; // skip ahead to avoid re-checking inside the collapsed loop
+                                    fixedAny = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!fixedAny) break;
+                    }
+                    return spots;
+                };
+
+                const smoothBoundary = (boundary, isLeft) => {
+                    const spots = untieSwallowtails(boundary); // Untie massive loops first
+
+                    if (spots.length > 0) {
+                        for (let blur = 0; blur < 5; blur++) {
+                            const temp = [];
+                            for (let i = 0; i < numPts; i++) {
+                                let inSpot = false;
+                                for (let s of spots) {
+                                    let dist = Math.min(Math.abs(i - s), numPts - Math.abs(i - s));
+                                    if (dist < 150) inSpot = true;
+                                }
+                                if (inSpot) {
+                                    let sx = 0, sy = 0;
+                                    let radius = 2;
+                                    for (let w = -radius; w <= radius; w++) {
+                                        let idx = (i + w + numPts) % numPts;
+                                        sx += boundary[idx].x;
+                                        sy += boundary[idx].y;
+                                    }
+                                    let count = radius * 2 + 1;
+                                    temp.push({ x: sx / count, y: sy / count });
+                                } else {
+                                    temp.push({ x: boundary[i].x, y: boundary[i].y });
+                                }
+                            }
+                            for (let i = 0; i < numPts; i++) {
+                                boundary[i].x = temp[i].x;
+                                boundary[i].y = temp[i].y;
+                            }
+                        }
+                    }
+
+                    for (let iter = 0; iter < 100; iter++) {
+                        let neededSmoothing = false;
+                        const nextBoundary = [];
+                        for (let i = 0; i < numPts; i++) {
+                            const prev = boundary[(i - 2 + numPts) % numPts];
+                            const curr = boundary[i];
+                            const next = boundary[(i + 2) % numPts];
+
+                            const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                            const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                            const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+
+                            let sharp = false;
+                            if (len1 > 1e-4 && len2 > 1e-4) {
+                                const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                                if (dot < 0.173) sharp = true; // Angle change > ~80 degrees
+                            }
+
+                            if (sharp || len1 < 1e-4 || len2 < 1e-4) {
+                                nextBoundary.push({
+                                    x: curr.x * 0.5 + prev.x * 0.25 + next.x * 0.25,
+                                    y: curr.y * 0.5 + prev.y * 0.25 + next.y * 0.25,
+                                    nx: curr.nx, ny: curr.ny
+                                });
+                                neededSmoothing = true;
+                            } else {
+                                nextBoundary.push({ x: curr.x, y: curr.y, nx: curr.nx, ny: curr.ny });
+                            }
+                        }
+                        for (let i = 0; i < numPts; i++) {
+                            boundary[i].x = nextBoundary[i].x;
+                            boundary[i].y = nextBoundary[i].y;
+                        }
+                        if (!neededSmoothing) break;
+                    }
+
+                    // Recalculate normals so kerbs project perfectly outwards from the newly smoothed boundary
+                    for (let i = 0; i < numPts; i++) {
+                        const prev = boundary[(i - 1 + numPts) % numPts];
+                        let next = boundary[(i + 1) % numPts];
+                        let tx = next.x - prev.x;
+                        let ty = next.y - prev.y;
+                        let dist = Math.hypot(tx, ty);
+
+                        // If points are perfectly identical, look further ahead to find a valid tangent
+                        let lookAhead = 2;
+                        while (dist === 0 && lookAhead < 100) {
+                            next = boundary[(i + lookAhead) % numPts];
+                            tx = next.x - prev.x;
+                            ty = next.y - prev.y;
+                            dist = Math.hypot(tx, ty);
+                            lookAhead++;
+                        }
+
+                        tx = dist === 0 ? 0 : tx / dist;
+                        ty = dist === 0 ? 0 : ty / dist;
+
+                        if (isLeft) {
+                            boundary[i].nx = ty;
+                            boundary[i].ny = -tx;
+                        } else {
+                            boundary[i].nx = -ty;
+                            boundary[i].ny = tx;
+                        }
+                    }
+                };
+
+                smoothBoundary(leftBoundary, true);
+                smoothBoundary(rightBoundary, false);
             }
 
             // Tie Control Nodes to Boundary Metrics
@@ -442,6 +714,7 @@
                 const isLeftTurn = smoothedCurvatures[centerlineIdx] < 0;
                 const halfWidth = scaledTrackWidth / 2;
 
+                node.centerlineIdx = centerlineIdx;
                 node.nx = leftBoundary[centerlineIdx].nx;
                 node.ny = leftBoundary[centerlineIdx].ny;
 
@@ -462,42 +735,149 @@
 
             // Corner Apex Peak Detection
             const corners = [];
-            const apexNeighborhood = 22;
-            const baselineCurveThreshold = 0.055;
+            const isV2 = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+            const isV4 = window.engineVersion === 'v4';
+            const apexNeighborhood = isV4 ? 25 : (isV2 ? 25 : 22);
+            const baselineCurveThreshold = isV4 ? 0.045 : (isV2 ? 0.045 : 0.055);
 
-            for (let i = 0; i < numPts; i++) {
-                const currentVal = Math.abs(smoothedCurvatures[i]);
-                if (currentVal < baselineCurveThreshold) continue;
+            if (isV4 || isV2) {
+                const segments = [];
+                let currentSegment = null;
+                const segmentThreshold = 0.035; // Exactly match V2
+                for (let i = 0; i < numPts; i++) {
+                    const currentVal = Math.abs(smoothedCurvatures[i]);
+                    if (currentVal >= segmentThreshold) {
+                        if (!currentSegment || Math.sign(smoothedCurvatures[i]) !== currentSegment.sign) {
+                            if (currentSegment) segments.push(currentSegment);
+                            currentSegment = { sign: Math.sign(smoothedCurvatures[i]), points: [] };
+                        }
+                        currentSegment.points.push({ index: i, val: currentVal });
+                    } else {
+                        if (currentSegment) {
+                            segments.push(currentSegment);
+                            currentSegment = null;
+                        }
+                    }
+                }
+                if (currentSegment) segments.push(currentSegment);
 
-                let isApexPeak = true;
-                for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
-                    const neighborIndex = (i + offset + numPts) % numPts;
-                    if (Math.abs(smoothedCurvatures[neighborIndex]) > currentVal) {
-                        isApexPeak = false;
-                        break;
+                if (segments.length > 1) {
+                    const first = segments[0];
+                    const last = segments[segments.length - 1];
+                    if (first.sign === last.sign && first.points[0].index === 0 && last.points[last.points.length - 1].index === numPts - 1) {
+                        first.points = [...last.points, ...first.points];
+                        segments.pop();
                     }
                 }
 
-                if (isApexPeak) {
-                    const isDup = corners.some(corner => {
-                        const dist = Math.abs(corner.index - i);
-                        return Math.min(dist, numPts - dist) < apexNeighborhood;
+                segments.forEach(seg => {
+                    let maxVal = -1;
+                    seg.points.forEach(p => {
+                        if (p.val > maxVal) {
+                            maxVal = p.val;
+                        }
                     });
 
-                    if (!isDup) {
-                        const isLeftTurn = smoothedCurvatures[i] < 0;
-                        const outerSide = isLeftTurn ? 'right' : 'left';
-                        const outerBoundaryPt = isLeftTurn ? rightBoundary[i] : leftBoundary[i];
+                    if (maxVal >= baselineCurveThreshold) {
+                        const startIdx = seg.points[0].index;
+                        const endIdx = seg.points[seg.points.length - 1].index;
 
-                        corners.push({
-                            index: i,
-                            coord: centerline[i],
-                            nx: outerBoundaryPt.nx,
-                            ny: outerBoundaryPt.ny,
-                            curvature: smoothedCurvatures[i],
-                            direction: isLeftTurn ? 'Left' : 'Right',
-                            outerSide: outerSide
+                        let angleDiff = 0;
+                        let loopIdx = startIdx;
+                        while (true) {
+                            angleDiff += smoothedCurvatures[loopIdx];
+                            if (loopIdx === endIdx) break;
+                            loopIdx = (loopIdx + 1) % numPts;
+                        }
+                        angleDiff = angleDiff / 6.0;
+
+                        if (Math.abs(angleDiff) >= 0.35) { // ~20 degrees
+                            const segmentApexes = [];
+
+                            // Find all local maxima within the segment that exceed the threshold
+                            seg.points.forEach(p => {
+                                if (p.val < baselineCurveThreshold) return;
+
+                                let isPeak = true;
+                                // Use a 30-point neighborhood to ensure apexes are distinctly separated 
+                                // (prevents the 'double dot' glitch while allowing 2-3 apexes on massive sweepers)
+                                for (let offset = -30; offset <= 30; offset++) {
+                                    if (offset === 0) continue;
+                                    const nIdx = (p.index + offset + numPts) % numPts;
+                                    if (Math.abs(smoothedCurvatures[nIdx]) > p.val) {
+                                        isPeak = false;
+                                        break;
+                                    }
+                                }
+
+                                if (isPeak) {
+                                    segmentApexes.push(p);
+                                }
+                            });
+
+                            // Fallback: If no distinct local peak was found (e.g. flat plateau), use the absolute max
+                            if (segmentApexes.length === 0) {
+                                let bestFallback = seg.points[0];
+                                seg.points.forEach(p => { if (p.val > bestFallback.val) bestFallback = p; });
+                                segmentApexes.push(bestFallback);
+                            }
+
+                            // Register all discovered apexes for this long corner
+                            segmentApexes.forEach(apex => {
+                                const i = apex.index;
+                                const isLeftTurn = smoothedCurvatures[i] < 0;
+                                const outerSide = isLeftTurn ? 'right' : 'left';
+                                const outerBoundaryPt = isLeftTurn ? rightBoundary[i] : leftBoundary[i];
+
+                                corners.push({
+                                    index: i,
+                                    coord: centerline[i],
+                                    nx: outerBoundaryPt.nx,
+                                    ny: outerBoundaryPt.ny,
+                                    curvature: smoothedCurvatures[i],
+                                    direction: isLeftTurn ? 'Left' : 'Right',
+                                    outerSide: outerSide,
+                                    totalAngle: Math.abs(angleDiff)
+                                });
+                            });
+                        }
+                    }
+                });
+            } else {
+                for (let i = 0; i < numPts; i++) {
+                    const currentVal = Math.abs(smoothedCurvatures[i]);
+                    if (currentVal < baselineCurveThreshold) continue;
+
+                    let isApexPeak = true;
+                    for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
+                        const neighborIndex = (i + offset + numPts) % numPts;
+                        if (Math.abs(smoothedCurvatures[neighborIndex]) > currentVal) {
+                            isApexPeak = false;
+                            break;
+                        }
+                    }
+
+                    if (isApexPeak) {
+                        const isDup = corners.some(corner => {
+                            const dist = Math.abs(corner.index - i);
+                            return Math.min(dist, numPts - dist) < apexNeighborhood;
                         });
+
+                        if (!isDup) {
+                            const isLeftTurn = smoothedCurvatures[i] < 0;
+                            const outerSide = isLeftTurn ? 'right' : 'left';
+                            const outerBoundaryPt = isLeftTurn ? rightBoundary[i] : leftBoundary[i];
+
+                            corners.push({
+                                index: i,
+                                coord: centerline[i],
+                                nx: outerBoundaryPt.nx,
+                                ny: outerBoundaryPt.ny,
+                                curvature: smoothedCurvatures[i],
+                                direction: isLeftTurn ? 'Left' : 'Right',
+                                outerSide: outerSide
+                            });
+                        }
                     }
                 }
             }
@@ -506,7 +886,7 @@
             // --- FIA Start/Finish Logic & T1 Geometry Enforcement ---
             let bestT1Index = 0;
             let sfIndex = 0;
-            let maxScore = -1;
+            let maxScore = -Infinity;
 
             if (corners.length > 1) {
                 for (let i = 0; i < corners.length; i++) {
@@ -518,24 +898,42 @@
 
                     // Identify Candidate T1 based on traversal direction
                     let t1Candidate = direction === 'CCW' ? c1 : c2;
+                    let t1IndexInArray = direction === 'CCW' ? i : (i + 1) % corners.length;
 
-                    // FIA Geometry Analysis for T1 candidate
-                    let sumAngle = 0;
-                    let lookAround = 15;
-                    for (let j = -lookAround; j <= lookAround; j++) {
-                        sumAngle += curvatures[(t1Candidate.index + j + numPts) % numPts];
+                    let meetsFIA = false;
+                    let angleDeg;
+                    if (window.engineVersion === 'v4' && corners.length >= 3) {
+                        const numCorners = corners.length;
+                        const cPrev = corners[(t1IndexInArray - 1 + numCorners) % numCorners];
+                        const cNext = corners[(t1IndexInArray + 1) % numCorners];
+                        const hIn = Math.atan2(t1Candidate.coord.y - cPrev.coord.y, t1Candidate.coord.x - cPrev.coord.x);
+                        const hOut = Math.atan2(cNext.coord.y - t1Candidate.coord.y, cNext.coord.x - t1Candidate.coord.x);
+                        let aDiff = hOut - hIn;
+                        while (aDiff > Math.PI) aDiff -= 2 * Math.PI;
+                        while (aDiff < -Math.PI) aDiff += 2 * Math.PI;
+                        angleDeg = Math.abs(aDiff) * (180 / Math.PI);
+                        meetsFIA = (angleDeg >= 55); // Radius constraint is often inaccurate for beziers, rely on angle
+                    } else {
+                        // FIA Geometry Analysis for T1 candidate
+                        let sumAngle = 0;
+                        let lookAround = 15;
+                        for (let j = -lookAround; j <= lookAround; j++) {
+                            sumAngle += curvatures[(t1Candidate.index + j + numPts) % numPts];
+                        }
+                        angleDeg = Math.abs(sumAngle) * (180 / Math.PI);
+
+                        // Approximate physical radius: r = arc_length / theta
+                        let arcLengthMeters = (lookAround * 2) * (pixelLength / numPts) * metersPerPixel;
+                        let radiusMeters = sumAngle !== 0 ? arcLengthMeters / Math.abs(sumAngle) : 9999;
+                        meetsFIA = (angleDeg >= 45 && radiusMeters <= 300);
                     }
-                    let angleDeg = Math.abs(sumAngle) * (180 / Math.PI);
 
-                    // Approximate physical radius: r = arc_length / theta
-                    let arcLengthMeters = (lookAround * 2) * (pixelLength / numPts) * metersPerPixel;
-                    let radiusMeters = sumAngle !== 0 ? arcLengthMeters / Math.abs(sumAngle) : 9999;
-
-                    // FIA Rule: Turn 1 must have > 45 degrees change, < 300m radius
-                    let meetsFIA = (angleDeg >= 45 && radiusMeters <= 300);
-
-                    // Score candidate: Heavily prioritize FIA compliance, tie-break with straight length
                     let score = straightDistMeters;
+
+                    if (window.engineVersion === 'v3' && straightDistMeters < 260) {
+                        score -= 200000; // Strongly avoid straights too short for 250m S/F placement
+                    }
+
                     if (meetsFIA) score += 100000;
 
                     if (score > maxScore) {
@@ -543,16 +941,33 @@
                         bestT1Index = t1Candidate.index;
 
                         // FIA Rule: Place S/F 250m before the corner
-                        let pixelsPerPt = pixelLength / numPts;
-                        let sfDistancePts = (250 / metersPerPixel) / pixelsPerPt;
+                        if (window.engineVersion === 'v3') {
+                            // Exact Euclidean distance walk for perfect 250m placement
+                            let targetDistPx = 250 / metersPerPixel;
+                            let accumulatedDist = 0;
+                            let currIdx = bestT1Index;
+                            let stepIdx = direction === 'CCW' ? 1 : -1;
 
-                        // Prevent S/F from overlapping previous corner if straight is unusually short
-                        let actualSfPts = Math.min(sfDistancePts, straightDistPts * 0.8);
-
-                        if (direction === 'CCW') {
-                            sfIndex = Math.floor((bestT1Index + actualSfPts) % numPts);
+                            for (let safety = 0; safety < numPts; safety++) {
+                                let nextIdx = (currIdx + stepIdx + numPts) % numPts;
+                                let p1 = centerline[currIdx];
+                                let p2 = centerline[nextIdx];
+                                accumulatedDist += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                                currIdx = nextIdx;
+                                if (accumulatedDist >= targetDistPx) break;
+                            }
+                            sfIndex = currIdx;
                         } else {
-                            sfIndex = Math.floor((bestT1Index - actualSfPts + numPts) % numPts);
+                            // Legacy approximate placement using global average point density
+                            let pixelsPerPt = pixelLength / numPts;
+                            let sfDistancePts = (250 / metersPerPixel) / pixelsPerPt;
+                            let actualSfPts = Math.min(sfDistancePts, straightDistPts * 0.8);
+
+                            if (direction === 'CCW') {
+                                sfIndex = Math.floor((bestT1Index + actualSfPts) % numPts);
+                            } else {
+                                sfIndex = Math.floor((bestT1Index - actualSfPts + numPts) % numPts);
+                            }
                         }
                     }
                 }
@@ -586,12 +1001,6 @@
                     for (let i = 0; i < corners.length; i++) {
                         let idx = (t1ArrayIdx - i + corners.length) % corners.length;
                         let c = { ...corners[idx] };
-                        c.direction = c.direction === 'Left' ? 'Right' : 'Left';
-                        c.outerSide = c.outerSide === 'left' ? 'right' : 'left';
-                        let newOuterPt = c.outerSide === 'right' ? rightBoundary[c.index] : leftBoundary[c.index];
-                        c.nx = newOuterPt.nx;
-                        c.ny = newOuterPt.ny;
-                        c.curvature = -c.curvature;
                         reorderedCorners.push(c);
                     }
                 } else {
@@ -601,43 +1010,110 @@
                 corners.push(...reorderedCorners);
             }
 
+
+            let localTrackWidth = new Float32Array(numPts).fill(trackWidth);
+
+            // --- S/F Straight Widen (if track is narrow) ---
+            if (trackWidth < 15 && sfIndex !== undefined && corners.length > 1) {
+                let travelDir = direction === 'CCW' ? -1 : 1;
+                let fwdScan = 0;
+                while (fwdScan < numPts / 2) {
+                    let idx = (sfIndex + fwdScan * travelDir + numPts) % numPts;
+                    if (Math.abs(smoothedCurvatures[idx]) > 0.02) break;
+                    fwdScan++;
+                }
+                let bwdScan = 0;
+                while (bwdScan < numPts / 2) {
+                    let idx = (sfIndex - bwdScan * travelDir + numPts) % numPts;
+                    if (Math.abs(smoothedCurvatures[idx]) > 0.02) break;
+                    bwdScan++;
+                }
+
+                let ptsPerMeterForWiden = 1 / ((pixelLength / numPts) * metersPerPixel);
+                let taperPts = Math.floor(50 * ptsPerMeterForWiden);
+                let targetWidth = 15;
+
+                for (let i = -bwdScan; i <= fwdScan; i++) {
+                    let blend = 1.0;
+                    if (i > fwdScan - taperPts) {
+                        blend = (fwdScan - i) / taperPts;
+                    } else if (i < -bwdScan + taperPts) {
+                        blend = (i - (-bwdScan)) / taperPts;
+                    }
+                    blend = Math.max(0, Math.min(1, blend));
+                    let smoothBlend = blend * blend * (3 - 2 * blend);
+
+                    let currentW = trackWidth + (targetWidth - trackWidth) * smoothBlend;
+                    let idx = (sfIndex + i * travelDir + numPts) % numPts;
+                    localTrackWidth[idx] = currentW;
+                }
+
+                // Apply the widened track limits to the boundaries
+                for (let i = 0; i < numPts; i++) {
+                    if (localTrackWidth[i] > trackWidth) {
+                        let hw = (localTrackWidth[i] / 2) / metersPerPixel;
+                        let lx = leftBoundary[i].nx;
+                        let ly = leftBoundary[i].ny;
+                        leftBoundary[i].x = centerline[i].x + lx * hw;
+                        leftBoundary[i].y = centerline[i].y + ly * hw;
+
+                        let rx = rightBoundary[i].nx;
+                        let ry = rightBoundary[i].ny;
+                        rightBoundary[i].x = centerline[i].x + rx * hw;
+                        rightBoundary[i].y = centerline[i].y + ry * hw;
+                    }
+                }
+            }
+
             // --- Generate Pit Lane Path ---
             const pitLaneCenterline = [];
+            const pitSlowLaneCenterline = [];
+            const pitDividerLine = [];
+            const pitWallLine = [];
+            const pitEntryBlendLine = [];
+            const pitExitBlendLine = [];
+            const sc1Line = [];
+            const sc2Line = [];
+            let exportedEntryIdx, exportedPitLengthPts, exportedPitSide;
             if (sfIndex !== undefined) {
                 // Find a corner suitable for pit exit. It doesn't have to be Turn 1.
                 // We'll just route it relative to the S/F line to guarantee a safe main straight location.
                 let ptsPerMeter = 1 / ((pixelLength / numPts) * metersPerPixel);
-                let pitPts = Math.floor(400 * ptsPerMeter);
+                let pitPts = Math.floor(600 * ptsPerMeter);
 
-                // Set exit slightly ahead of sfIndex, entry way behind sfIndex
                 let exitIdx, entryIdx;
                 if (direction === 'CCW') {
-                    exitIdx = (sfIndex - Math.floor(100 * ptsPerMeter) + numPts) % numPts;
+                    exitIdx = (sfIndex - Math.floor(200 * ptsPerMeter) + numPts) % numPts;
                     entryIdx = (exitIdx + pitPts) % numPts;
                 } else {
-                    exitIdx = (sfIndex + Math.floor(100 * ptsPerMeter)) % numPts;
+                    exitIdx = (sfIndex + Math.floor(200 * ptsPerMeter)) % numPts;
                     entryIdx = (exitIdx - pitPts + numPts) % numPts;
                 }
 
-                // Decide pit side based on the corner nearest to the exit
                 let closestCorner = corners.length > 0 ? corners[0] : { curvature: -1, index: exitIdx };
                 let minDist = Infinity;
                 corners.forEach(c => {
                     let d = direction === 'CCW' ? (exitIdx - c.index + numPts) % numPts : (c.index - exitIdx + numPts) % numPts;
                     if (d < minDist) { minDist = d; closestCorner = c; }
                 });
-
                 let isExitCornerLeft = closestCorner.curvature < 0;
                 let pitSide = isExitCornerLeft ? 'left' : 'right';
+                exportedPitSide = pitSide;
 
-                let pitWidthMeters = 12;
-                let pitOffsetMeters = trackWidth * 0.5 + pitWidthMeters * 0.5 + 4;
+                let pitWidthMeters = 14;
+                let fastLaneWidth = 5;
+                let slowLaneWidth = 9;
+                let pitWallClearance = 4.5;
+                let pitOffsetMeters = trackWidth * 0.5 + pitWallClearance;
                 let pitOffsetPixels = pitOffsetMeters / metersPerPixel;
 
                 let currentIdx = entryIdx;
                 let stepCount = 0;
+                let extendedPitPts = pitPts + Math.floor(100 * ptsPerMeter);
+                exportedEntryIdx = entryIdx;
+                exportedPitLengthPts = pitPts; // Skip kerbs only between SC1 and SC2
 
-                while (stepCount <= pitPts) {
+                while (stepCount <= extendedPitPts) {
                     let pt = centerline[currentIdx];
 
                     let prevPt, nextPt;
@@ -664,19 +1140,87 @@
                     }
 
                     let blend = 1.0;
-                    let transitionPts = Math.floor(80 * ptsPerMeter);
-                    if (stepCount < transitionPts) {
-                        blend = (1 - Math.cos(Math.PI * (stepCount / transitionPts))) / 2;
-                    } else if (stepCount > pitPts - transitionPts) {
-                        blend = (1 - Math.cos(Math.PI * ((pitPts - stepCount) / transitionPts))) / 2;
+                    let transitionPts = Math.floor(25 * ptsPerMeter); // 25m transition for ~24 degree merge angle
+                    let straightPts = Math.floor(50 * ptsPerMeter); // 50m straight sections at entry and exit
+
+                    if (stepCount < straightPts) {
+                        blend = 0; // Run straight at track edge
+                    } else if (stepCount >= straightPts && stepCount < straightPts + transitionPts) {
+                        blend = (1 - Math.cos(Math.PI * ((stepCount - straightPts) / transitionPts))) / 2;
+                    } else if (stepCount > pitPts - straightPts - transitionPts && stepCount <= pitPts - straightPts) {
+                        blend = (1 - Math.cos(Math.PI * ((pitPts - straightPts - stepCount) / transitionPts))) / 2;
+                    } else if (stepCount > pitPts - straightPts) {
+                        blend = 0; // Run straight at track edge
                     }
 
-                    let actualOffset = pitOffsetPixels * blend;
+                    let startOffsetMeters = trackWidth * 0.5 - 2.5;
+                    let endOffsetMeters = trackWidth * 0.5 + 4.5;
+                    let actualOffsetMeters = startOffsetMeters + (endOffsetMeters - startOffsetMeters) * blend;
+                    let actualOffset = actualOffsetMeters / metersPerPixel;
 
-                    pitLaneCenterline.push({
-                        x: pt.x + nx * actualOffset,
-                        y: pt.y + ny * actualOffset
-                    });
+                    if (stepCount <= pitPts) {
+                        pitLaneCenterline.push({
+                            x: pt.x + nx * actualOffset,
+                            y: pt.y + ny * actualOffset,
+                            nx,
+                            ny
+                        });
+
+                        if (blend === 1.0) {
+                            let slowLaneOffset = actualOffset + (7 / metersPerPixel); // (5 + 9)/2 = 7m distance between centers
+                            pitSlowLaneCenterline.push({
+                                x: pt.x + nx * slowLaneOffset,
+                                y: pt.y + ny * slowLaneOffset,
+                                nx,
+                                ny
+                            });
+                            let dividerOffset = actualOffset + (2.5 / metersPerPixel); // fast lane edge
+                            pitDividerLine.push({
+                                x: pt.x + nx * dividerOffset,
+                                y: pt.y + ny * dividerOffset
+                            });
+                        }
+                    }
+
+                    // Generate pit wall points for the parallel section (with a 5m buffer at start and end for smooth entry/exit)
+                    let wallStartBufferPts = Math.floor(5 * ptsPerMeter);
+                    if (stepCount >= straightPts + transitionPts + wallStartBufferPts && stepCount <= pitPts - straightPts - transitionPts - wallStartBufferPts) {
+                        let wallOffsetPixels = (trackWidth * 0.5 + 1.0) / metersPerPixel;
+                        pitWallLine.push({
+                            x: pt.x + nx * wallOffsetPixels,
+                            y: pt.y + ny * wallOffsetPixels,
+                            nx,
+                            ny
+                        });
+                    }
+
+                    // FIA Blend Lines
+                    // The blend line traces the inner edge of the pit lane. 
+                    // To mathematically connect it seamlessly to the main track, we clamp the offset so it merges perfectly into the track boundary line.
+                    let rawBlendOffsetMeters = actualOffsetMeters - 2.5 - 0.075;
+                    let clampedBlendOffsetMeters = Math.min(rawBlendOffsetMeters, trackWidth * 0.5);
+                    let currentBlendOffsetPixels = clampedBlendOffsetMeters / metersPerPixel;
+
+                    if (stepCount <= straightPts + transitionPts) {
+                        pitEntryBlendLine.push({ x: pt.x + nx * currentBlendOffsetPixels, y: pt.y + ny * currentBlendOffsetPixels });
+                    }
+                    if (stepCount >= pitPts - straightPts - transitionPts && stepCount <= pitPts) {
+                        pitExitBlendLine.push({ x: pt.x + nx * currentBlendOffsetPixels, y: pt.y + ny * currentBlendOffsetPixels });
+                    }
+
+                    // FIA SC Lines
+                    if (stepCount === 0) {
+                        sc1Line.push(
+                            { x: pt.x - nx * (trackWidth * 0.5 / metersPerPixel), y: pt.y - ny * (trackWidth * 0.5 / metersPerPixel) },
+                            { x: pt.x + nx * (trackWidth * 0.5 / metersPerPixel), y: pt.y + ny * (trackWidth * 0.5 / metersPerPixel) }
+                        );
+                    }
+                    if (stepCount === pitPts) {
+                        sc2Line.push(
+                            { x: pt.x - nx * (trackWidth * 0.5 / metersPerPixel), y: pt.y - ny * (trackWidth * 0.5 / metersPerPixel) },
+                            { x: pt.x + nx * (trackWidth * 0.5 / metersPerPixel), y: pt.y + ny * (trackWidth * 0.5 / metersPerPixel) }
+                        );
+                    }
 
                     if (direction === 'CCW') {
                         currentIdx = (currentIdx - 1 + numPts) % numPts;
@@ -690,11 +1234,25 @@
             // --- GENERATE RUN-OFF PERIMETERS & INFRASTRUCTURE ---
             const leftPerimeter = leftBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny, isHighImpact: false }));
             const rightPerimeter = rightBoundary.map(p => ({ x: p.x, y: p.y, nx: p.nx, ny: p.ny, isHighImpact: false }));
+
             const travelDir = direction === 'CCW' ? -1 : 1;
+
+            // 1. Generate local 2D vector offsets for every corner independently
+            let leftRunoffOffsetX = new Float32Array(numPts);
+            let leftRunoffOffsetY = new Float32Array(numPts);
+            let rightRunoffOffsetX = new Float32Array(numPts);
+            let rightRunoffOffsetY = new Float32Array(numPts);
+
+            let leftAsphaltOffsetX = new Float32Array(numPts);
+            let leftAsphaltOffsetY = new Float32Array(numPts);
+            let rightAsphaltOffsetX = new Float32Array(numPts);
+            let rightAsphaltOffsetY = new Float32Array(numPts);
+
+            let leftRunoffHighImpact = new Array(numPts).fill(false);
+            let rightRunoffHighImpact = new Array(numPts).fill(false);
 
             corners.forEach((corner, i) => {
                 let isLeftTurn = corner.curvature < 0;
-                let targetPerimeter = isLeftTurn ? rightPerimeter : leftPerimeter;
                 let outerBoundary = isLeftTurn ? rightBoundary : leftBoundary;
 
                 let prevCorner = corners[(i - 1 + corners.length) % corners.length];
@@ -716,7 +1274,22 @@
 
                 let isHighSeverity = safetySeverity >= 35;
                 let startT = -30;
-                let endT = isHighSeverity ? 85 : 45; // Long exit taper for high speed
+                let originalEndT = isHighSeverity ? 85 : 45;
+
+                // Find where the corner ends (curvature drops back down)
+                let cornerEndT = 0;
+                while (cornerEndT < 250) {
+                    let testIdx = (corner.index + cornerEndT * travelDir + numPts) % numPts;
+                    if (Math.abs(smoothedCurvatures[testIdx]) < 0.012) {
+                        break;
+                    }
+                    cornerEndT++;
+                }
+
+                let peakT_abs = startT + (isHighSeverity ? 0.25 : 0.4) * (originalEndT - startT);
+                let holdEndT = Math.max(peakT_abs, cornerEndT);
+                let taperLen = isHighSeverity ? 45 : 30;
+                let endT = holdEndT + taperLen;
 
                 let ppm = 1 / ((pixelLength / numPts) * metersPerPixel);
                 let idxA = (corner.index - Math.floor(50 * ppm) * travelDir + numPts) % numPts;
@@ -735,8 +1308,6 @@
                 let finalEscLen = Math.hypot(escX, escY);
                 if (finalEscLen > 0) { escX /= finalEscLen; escY /= finalEscLen; }
 
-                corner.escX = escX; corner.escY = escY;
-
                 let totalSafetyDepthMeters = isHighSeverity
                     ? Math.min(130, Math.max(100, 75 + safetySeverity * 1.5))
                     : Math.min(75, Math.max(45, 30 + safetySeverity * 1.5));
@@ -745,56 +1316,224 @@
                 let trackWidthOffsetPixels = (trackWidth / 2) / metersPerPixel;
                 let pureRunoffPixels = Math.max(10 / metersPerPixel, totalSafetyDepthPixels - trackWidthOffsetPixels);
 
-                corner.gravelTrapPoints = [];
-                corner.asphaltBufferPoints = [];
-                corner.outerPoints = [];
-                corner.isHighSeverity = isHighSeverity;
-
                 for (let t = startT; t <= endT; t++) {
                     let idx = (corner.index + t * travelDir + numPts) % numPts;
-                    let pt = outerBoundary[idx];
                     let normT = (t - startT) / (endT - startT);
 
-                    let peakT = isHighSeverity ? 0.25 : 0.4;
                     let shapeFunc;
-                    if (normT < peakT) {
-                        let riseNorm = normT / peakT;
+                    if (t < peakT_abs) {
+                        let riseNorm = (t - startT) / (peakT_abs - startT);
                         shapeFunc = 0.5 * (1 - Math.cos(riseNorm * Math.PI));
+                    } else if (t <= holdEndT) {
+                        shapeFunc = 1.0;
                     } else {
-                        let taperNorm = (normT - peakT) / (1 - peakT);
+                        let taperNorm = (t - holdEndT) / (endT - holdEndT);
                         shapeFunc = 0.5 * (1 + Math.cos(taperNorm * Math.PI));
                     }
 
                     let currentPureRunoff = pureRunoffPixels * shapeFunc;
-
                     let asphaltPercent = isHighSeverity ? 0.30 : 0.0;
-                    let asphaltBufferPixels = currentPureRunoff * asphaltPercent;
-                    let gravelTrapPixels = currentPureRunoff;
 
-                    // Blend escape vector with local normal to prevent crossing the track
                     let localNx = isLeftTurn ? rightBoundary[idx].nx : leftBoundary[idx].nx;
                     let localNy = isLeftTurn ? rightBoundary[idx].ny : leftBoundary[idx].ny;
 
-                    let vecBlend = Math.pow(normT, 1.5); // smoothly blend towards local normal at the exit
+                    let vecBlend = Math.pow(normT, 1.5);
                     let curX = escX * (1 - vecBlend) + localNx * vecBlend;
                     let curY = escY * (1 - vecBlend) + localNy * vecBlend;
                     let curLen = Math.hypot(curX, curY);
                     if (curLen > 0) { curX /= curLen; curY /= curLen; }
 
-                    let gx = pt.x + curX * gravelTrapPixels;
-                    let gy = pt.y + curY * gravelTrapPixels;
+                    let offX = curX * currentPureRunoff;
+                    let offY = curY * currentPureRunoff;
+                    let distSq = offX * offX + offY * offY;
 
-                    corner.outerPoints.push(pt);
-                    corner.asphaltBufferPoints.push({ x: pt.x + escX * asphaltBufferPixels, y: pt.y + escY * asphaltBufferPixels });
-                    corner.gravelTrapPoints.push({ x: gx, y: gy });
+                    let asphOffX = curX * (currentPureRunoff * asphaltPercent);
+                    let asphOffY = curY * (currentPureRunoff * asphaltPercent);
+                    let asphDistSq = asphOffX * asphOffX + asphOffY * asphOffY;
 
-                    targetPerimeter[idx].x = gx;
-                    targetPerimeter[idx].y = gy;
-                    if (isHighSeverity) {
-                        targetPerimeter[idx].isHighImpact = true;
+                    if (isLeftTurn) {
+                        let curDistSq = rightRunoffOffsetX[idx] * rightRunoffOffsetX[idx] + rightRunoffOffsetY[idx] * rightRunoffOffsetY[idx];
+                        if (distSq > curDistSq) {
+                            rightRunoffOffsetX[idx] = offX; rightRunoffOffsetY[idx] = offY;
+                            if (isHighSeverity) rightRunoffHighImpact[idx] = true;
+                        }
+                        let curAsphDistSq = rightAsphaltOffsetX[idx] * rightAsphaltOffsetX[idx] + rightAsphaltOffsetY[idx] * rightAsphaltOffsetY[idx];
+                        if (asphDistSq > curAsphDistSq) {
+                            rightAsphaltOffsetX[idx] = asphOffX; rightAsphaltOffsetY[idx] = asphOffY;
+                        }
+                    } else {
+                        let curDistSq = leftRunoffOffsetX[idx] * leftRunoffOffsetX[idx] + leftRunoffOffsetY[idx] * leftRunoffOffsetY[idx];
+                        if (distSq > curDistSq) {
+                            leftRunoffOffsetX[idx] = offX; leftRunoffOffsetY[idx] = offY;
+                            if (isHighSeverity) leftRunoffHighImpact[idx] = true;
+                        }
+                        let curAsphDistSq = leftAsphaltOffsetX[idx] * leftAsphaltOffsetX[idx] + leftAsphaltOffsetY[idx] * leftAsphaltOffsetY[idx];
+                        if (asphDistSq > curAsphDistSq) {
+                            leftAsphaltOffsetX[idx] = asphOffX; leftAsphaltOffsetY[idx] = asphOffY;
+                        }
                     }
                 }
             });
+
+            // 2. Morphological Bridging & Smoothing on the Vector domain
+            const bridgeGapsOffset = (offX, offY, highImpactArray) => {
+                let distArray = new Float32Array(numPts);
+                for (let i = 0; i < numPts; i++) distArray[i] = Math.hypot(offX[i], offY[i]);
+
+                let inGap = false;
+                let gapStartI = 0;
+                let gapThreshold = 60; // Max points to bridge
+
+                let safeStart = 0;
+                for (let i = 0; i < numPts; i++) {
+                    if (distArray[i] > 0.01) { safeStart = i; break; }
+                }
+
+                for (let i = 0; i < numPts * 2; i++) {
+                    let idx = (safeStart + i) % numPts;
+                    let isRunoff = distArray[idx] > 0.01;
+
+                    if (!isRunoff && !inGap) {
+                        inGap = true;
+                        gapStartI = i;
+                    } else if (isRunoff && inGap) {
+                        inGap = false;
+                        let gapLen = i - gapStartI;
+
+                        if (gapLen < gapThreshold && gapStartI > 0) {
+                            let startIdx = (safeStart + gapStartI - 1 + numPts) % numPts;
+                            let endIdx = idx;
+
+                            if (distArray[startIdx] > 0.01 && distArray[endIdx] > 0.01) {
+                                let startMag = distArray[startIdx];
+                                let endMag = distArray[endIdx];
+
+                                for (let j = 0; j < gapLen; j++) {
+                                    let fillIdx = (safeStart + gapStartI + j) % numPts;
+                                    let t = (j + 1) / (gapLen + 1);
+
+                                    // Interpolate direction
+                                    let bx = offX[startIdx] * (1 - t) + offX[endIdx] * t;
+                                    let by = offY[startIdx] * (1 - t) + offY[endIdx] * t;
+                                    let bMag = Math.hypot(bx, by);
+
+                                    // Interpolate magnitude
+                                    let targetMag = startMag * (1 - t) + endMag * t;
+
+                                    if (bMag > 0.001) {
+                                        offX[fillIdx] = (bx / bMag) * targetMag;
+                                        offY[fillIdx] = (by / bMag) * targetMag;
+                                    } else {
+                                        // Fallback if vectors cancel out perfectly
+                                        offX[fillIdx] = offX[startIdx] * (1 - t) + offX[endIdx] * t;
+                                        offY[fillIdx] = offY[startIdx] * (1 - t) + offY[endIdx] * t;
+                                    }
+
+                                    if (highImpactArray) highImpactArray[fillIdx] = highImpactArray[startIdx] || highImpactArray[endIdx];
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            const fillScallopsOffset = (offX, offY) => {
+                let tempX = new Float32Array(numPts);
+                let tempY = new Float32Array(numPts);
+                for (let iter = 0; iter < 100; iter++) {
+                    for (let i = 0; i < numPts; i++) {
+                        tempX[i] = offX[i];
+                        tempY[i] = offY[i];
+                        let mag = Math.hypot(offX[i], offY[i]);
+                        if (mag > 0.1) {
+                            let prev = (i - 1 + numPts) % numPts;
+                            let next = (i + 1) % numPts;
+
+                            let magPrev = Math.hypot(offX[prev], offY[prev]);
+                            let magNext = Math.hypot(offX[next], offY[next]);
+
+                            let targetMag = (magPrev + mag + magNext) / 3;
+
+                            if (targetMag > mag) {
+                                // Blend direction to avoid shooting spikes in noisy directions
+                                let dirX = offX[prev] + offX[i] + offX[next];
+                                let dirY = offY[prev] + offY[i] + offY[next];
+                                let dMag = Math.hypot(dirX, dirY);
+                                if (dMag > 0.001) {
+                                    tempX[i] = (dirX / dMag) * targetMag;
+                                    tempY[i] = (dirY / dMag) * targetMag;
+                                }
+                            }
+                        }
+                    }
+                    for (let i = 0; i < numPts; i++) {
+                        offX[i] = tempX[i];
+                        offY[i] = tempY[i];
+                    }
+                }
+            };
+
+            bridgeGapsOffset(leftRunoffOffsetX, leftRunoffOffsetY, leftRunoffHighImpact);
+            bridgeGapsOffset(rightRunoffOffsetX, rightRunoffOffsetY, rightRunoffHighImpact);
+            bridgeGapsOffset(leftAsphaltOffsetX, leftAsphaltOffsetY, null);
+            bridgeGapsOffset(rightAsphaltOffsetX, rightAsphaltOffsetY, null);
+
+            fillScallopsOffset(leftRunoffOffsetX, leftRunoffOffsetY);
+            fillScallopsOffset(rightRunoffOffsetX, rightRunoffOffsetY);
+            fillScallopsOffset(leftAsphaltOffsetX, leftAsphaltOffsetY);
+            fillScallopsOffset(rightAsphaltOffsetX, rightAsphaltOffsetY);
+
+            const smoothOffsets = (offX, offY) => {
+                let tempX = new Float32Array(numPts);
+                let tempY = new Float32Array(numPts);
+                for (let iter = 0; iter < 40; iter++) {
+                    for (let i = 0; i < numPts; i++) {
+                        let prev = (i - 1 + numPts) % numPts;
+                        let next = (i + 1) % numPts;
+
+                        let bx = offX[prev] * 0.25 + offX[i] * 0.5 + offX[next] * 0.25;
+                        let by = offY[prev] * 0.25 + offY[i] * 0.5 + offY[next] * 0.25;
+
+                        let bMag = Math.hypot(bx, by);
+                        let mPrev = Math.hypot(offX[prev], offY[prev]);
+                        let mCurr = Math.hypot(offX[i], offY[i]);
+                        let mNext = Math.hypot(offX[next], offY[next]);
+                        let targetMag = mPrev * 0.25 + mCurr * 0.5 + mNext * 0.25;
+
+                        if (bMag > 0.001) {
+                            tempX[i] = (bx / bMag) * targetMag;
+                            tempY[i] = (by / bMag) * targetMag;
+                        } else {
+                            tempX[i] = bx; tempY[i] = by;
+                        }
+                    }
+                    for (let i = 0; i < numPts; i++) {
+                        offX[i] = tempX[i];
+                        offY[i] = tempY[i];
+                    }
+                }
+            };
+
+            smoothOffsets(leftRunoffOffsetX, leftRunoffOffsetY);
+            smoothOffsets(rightRunoffOffsetX, rightRunoffOffsetY);
+            smoothOffsets(leftAsphaltOffsetX, leftAsphaltOffsetY);
+            smoothOffsets(rightAsphaltOffsetX, rightAsphaltOffsetY);
+
+            // Apply the maximum bridged and smoothed offsets to the perimeters
+            for (let i = 0; i < numPts; i++) {
+                let distSqL = leftRunoffOffsetX[i] * leftRunoffOffsetX[i] + leftRunoffOffsetY[i] * leftRunoffOffsetY[i];
+                if (distSqL > 0.01) {
+                    leftPerimeter[i].x = leftBoundary[i].x + leftRunoffOffsetX[i];
+                    leftPerimeter[i].y = leftBoundary[i].y + leftRunoffOffsetY[i];
+                    if (leftRunoffHighImpact[i]) leftPerimeter[i].isHighImpact = true;
+                }
+
+                let distSqR = rightRunoffOffsetX[i] * rightRunoffOffsetX[i] + rightRunoffOffsetY[i] * rightRunoffOffsetY[i];
+                if (distSqR > 0.01) {
+                    rightPerimeter[i].x = rightBoundary[i].x + rightRunoffOffsetX[i];
+                    rightPerimeter[i].y = rightBoundary[i].y + rightRunoffOffsetY[i];
+                    if (rightRunoffHighImpact[i]) rightPerimeter[i].isHighImpact = true;
+                }
+            }
 
             for (let i = 0; i < numPts; i++) {
                 let prevL = leftPerimeter[(i - 1 + numPts) % numPts];
@@ -837,6 +1576,47 @@
                     if (lenR > 0) { rightPerimeter[i].nx = smoothedNxR[i] / lenR; rightPerimeter[i].ny = smoothedNyR[i] / lenR; }
                 }
             }
+            const extractRunoffPolygons = (offX, offY, baseBoundary) => {
+                let polygons = [];
+                let currentPoly = null;
+                let inRunoff = false;
+
+                let safeStart = 0;
+                for (let i = 0; i < numPts; i++) {
+                    if ((offX[i] * offX[i] + offY[i] * offY[i]) <= 0.01) { safeStart = i; break; }
+                }
+
+                for (let i = 0; i < numPts; i++) {
+                    let idx = (safeStart + i) % numPts;
+                    let isRunoff = (offX[idx] * offX[idx] + offY[idx] * offY[idx]) > 0.01;
+
+                    if (isRunoff && !inRunoff) {
+                        inRunoff = true;
+                        currentPoly = { inner: [], outer: [] };
+                    }
+                    if (isRunoff && currentPoly) {
+                        currentPoly.inner.push(baseBoundary[idx]);
+                        currentPoly.outer.push({
+                            x: baseBoundary[idx].x + offX[idx],
+                            y: baseBoundary[idx].y + offY[idx]
+                        });
+                    }
+                    if (!isRunoff && inRunoff) {
+                        inRunoff = false;
+                        polygons.push(currentPoly);
+                        currentPoly = null;
+                    }
+                }
+                if (inRunoff && currentPoly) {
+                    polygons.push(currentPoly);
+                }
+                return polygons;
+            };
+
+            const leftRunoffPolygons = extractRunoffPolygons(leftRunoffOffsetX, leftRunoffOffsetY, leftBoundary);
+            const rightRunoffPolygons = extractRunoffPolygons(rightRunoffOffsetX, rightRunoffOffsetY, rightBoundary);
+            const leftAsphaltPolygons = extractRunoffPolygons(leftAsphaltOffsetX, leftAsphaltOffsetY, leftBoundary);
+            const rightAsphaltPolygons = extractRunoffPolygons(rightAsphaltOffsetX, rightAsphaltOffsetY, rightBoundary);
 
             const leftVerge = [];
             const rightVerge = [];
@@ -876,7 +1656,11 @@
             rawNodes.forEach((node, i) => {
                 const centerlineIdx = Math.floor((i / rawNodes.length) * numPts) % numPts;
                 const isLeftTurn = smoothedCurvatures[centerlineIdx] < 0;
+                node.centerlineIdx = centerlineIdx;
+                node.curvature = smoothedCurvatures[centerlineIdx];
                 node.nx = leftBoundary[centerlineIdx].nx; node.ny = leftBoundary[centerlineIdx].ny;
+                node.renderX = centerline[centerlineIdx].x;
+                node.renderY = centerline[centerlineIdx].y;
                 if (isLeftTurn) {
                     node.innerX = leftBoundary[centerlineIdx].x; node.innerY = leftBoundary[centerlineIdx].y;
                     node.outerX = rightBoundary[centerlineIdx].x; node.outerY = rightBoundary[centerlineIdx].y;
@@ -886,11 +1670,11 @@
                 }
             });
 
-            return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine };
+            return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, pitSlowLaneCenterline, pitDividerLine, pitWallLine, pitEntryBlendLine, pitExitBlendLine, sc1Line, sc2Line, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine, leftRunoffPolygons, rightRunoffPolygons, leftAsphaltPolygons, rightAsphaltPolygons, pitEntryIdx: exportedEntryIdx, pitLengthPts: exportedPitLengthPts, pitSide: exportedPitSide };
         }
 
         // --- Fractal Multi-Pass Generation Algorithm ---
-        function generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts) {
+        function generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts, retryCount = 0) {
             const rand = getPRNG(seed);
             const centerX = 400; const centerY = 225;
             const baseRadius = 200; // Expanded core radius
@@ -1051,15 +1835,48 @@
                     newNodes = smoothed;
                 }
 
-                // Magnetic Repulsion to prevent loop-de-loops
-                const repelDist = 45;
-                for (let r = 0; r < 4; r++) {
+                // --- Physics Relaxation (V2 uses advanced constraints) ---
+                const isV2 = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+                const isV4 = window.engineVersion === 'v4';
+
+                let minDistPx = 0;
+                let trackPxToM = 1;
+                if (isV4) {
+                    let passPerim = 0;
                     for (let i = 0; i < newNodes.length; i++) {
+                        const nxt = newNodes[(i + 1) % newNodes.length];
+                        passPerim += Math.hypot(nxt.x - newNodes[i].x, nxt.y - newNodes[i].y);
+                    }
+                    const pxToM = (lengthKm * 1000) / passPerim;
+                    trackPxToM = pxToM;
+                    minDistPx = 15 / pxToM; // 15 meters
+                } else if (isV2) {
+                    let passPerim = 0;
+                    for (let i = 0; i < newNodes.length; i++) {
+                        const nxt = newNodes[(i + 1) % newNodes.length];
+                        passPerim += Math.hypot(nxt.x - newNodes[i].x, nxt.y - newNodes[i].y);
+                    }
+                    const pxToM = (lengthKm * 1000) / passPerim;
+                    minDistPx = 15 / pxToM; // 15 meters
+                }
+
+                const repelDist = isV4 ? 80 : (isV2 ? 80 : 45);
+                const repelIters = isV4 ? 15 : (isV2 ? 15 : 4);
+
+                for (let r = 0; r < repelIters; r++) {
+                    let pushForces = Array(newNodes.length).fill(null).map(() => ({ x: 0, y: 0 }));
+
+                    for (let i = 0; i < newNodes.length; i++) {
+                        const curr = newNodes[i];
+                        const next = newNodes[(i + 1) % newNodes.length];
+                        const prev = newNodes[(i - 1 + newNodes.length) % newNodes.length];
+
+                        // 1. Magnetic Repulsion to prevent loop-de-loops (Non-adjacent nodes)
                         for (let j = i + 3; j < newNodes.length; j++) {
                             if (i === 0 && j >= newNodes.length - 2) continue;
 
-                            let dx = newNodes[i].x - newNodes[j].x;
-                            let dy = newNodes[i].y - newNodes[j].y;
+                            let dx = curr.x - newNodes[j].x;
+                            let dy = curr.y - newNodes[j].y;
                             let dist = Math.hypot(dx, dy);
 
                             if (dist < repelDist && dist > 0.001) {
@@ -1067,10 +1884,482 @@
                                 let pushX = (dx / dist) * overlap * 0.25;
                                 let pushY = (dy / dist) * overlap * 0.25;
 
-                                newNodes[i].x += pushX; newNodes[i].y += pushY;
-                                newNodes[j].x -= pushX; newNodes[j].y -= pushY;
+                                pushForces[i].x += pushX; pushForces[i].y += pushY;
+                                pushForces[j].x -= pushX; pushForces[j].y -= pushY;
                             }
                         }
+
+                        if (isV4) {
+                            // 2. Minimum Distance Spacing (15 meters)
+                            const distToNext = Math.hypot(next.x - curr.x, next.y - curr.y);
+                            if (distToNext < minDistPx && distToNext > 0.001) {
+                                const overlap = minDistPx - distToNext;
+                                const dirX = (curr.x - next.x) / distToNext;
+                                const dirY = (curr.y - next.y) / distToNext;
+                                pushForces[i].x += dirX * overlap * 0.2;
+                                pushForces[i].y += dirY * overlap * 0.2;
+                                pushForces[(i + 1) % newNodes.length].x -= dirX * overlap * 0.2;
+                                pushForces[(i + 1) % newNodes.length].y -= dirY * overlap * 0.2;
+                            }
+
+                            // 3. Anti-Bowtie Folding Constraint (V4 Baseline - matches V2)
+                            const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                            const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                            const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+                            if (len1 > 0 && len2 > 0) {
+                                const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                                if (dot < -0.5) { // Track folded backwards
+                                    const bisectorX = (v1x / len1 - v2x / len2);
+                                    const bisectorY = (v1y / len1 - v2y / len2);
+                                    const blen = Math.hypot(bisectorX, bisectorY);
+                                    if (blen > 0.001) {
+                                        pushForces[i].x += (bisectorX / blen) * 5.0;
+                                        pushForces[i].y += (bisectorY / blen) * 5.0;
+                                    }
+                                }
+                            }
+                        } else if (isV2) {
+                            // 2. Minimum Distance Spacing (15 meters)
+                            const distToNext = Math.hypot(next.x - curr.x, next.y - curr.y);
+                            if (distToNext < minDistPx && distToNext > 0.001) {
+                                const overlap = minDistPx - distToNext;
+                                const dirX = (curr.x - next.x) / distToNext;
+                                const dirY = (curr.y - next.y) / distToNext;
+                                pushForces[i].x += dirX * overlap * 0.2;
+                                pushForces[i].y += dirY * overlap * 0.2;
+                                pushForces[(i + 1) % newNodes.length].x -= dirX * overlap * 0.2;
+                                pushForces[(i + 1) % newNodes.length].y -= dirY * overlap * 0.2;
+                            }
+
+                            // 3. Anti-Bowtie Folding Constraint (Sharp fold > 120 degrees)
+                            const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                            const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                            const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+                            if (len1 > 0 && len2 > 0) {
+                                const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                                if (dot < -0.5) { // Track folded backwards
+                                    const bisectorX = (v1x / len1 - v2x / len2);
+                                    const bisectorY = (v1y / len1 - v2y / len2);
+                                    const blen = Math.hypot(bisectorX, bisectorY);
+                                    if (blen > 0.001) {
+                                        pushForces[i].x += (bisectorX / blen) * 5.0;
+                                        pushForces[i].y += (bisectorY / blen) * 5.0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Apply accumulated forces synchronously at the end of the step
+                    for (let i = 0; i < newNodes.length; i++) {
+                        newNodes[i].x += pushForces[i].x;
+                        newNodes[i].y += pushForces[i].y;
+                    }
+                }
+
+                if (isV4 && pass === numPasses - 1) {
+                    let filletedNodes = [];
+                    for (let i = 0; i < newNodes.length; i++) {
+                        const curr = newNodes[i];
+                        const prev = newNodes[(i - 1 + newNodes.length) % newNodes.length];
+                        const next = newNodes[(i + 1) % newNodes.length];
+
+                        const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                        const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                        const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+
+                        let handled = false;
+                        if (len1 > 0 && len2 > 0) {
+                            const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                            if (dot < 0.2) { // Angle sharper than ~78 degrees
+                                const R_turn = Math.max(15, (trackWidth / trackPxToM) * 1.5);
+
+                                const pb = Math.min(len1 * 0.45, len2 * 0.45, R_turn * 1.5);
+
+                                const p1 = { x: curr.x - (v1x / len1) * pb, y: curr.y - (v1y / len1) * pb };
+                                const p2 = { x: curr.x + (v2x / len2) * pb, y: curr.y + (v2y / len2) * pb };
+
+                                // Balloon outward for very sharp corners to prevent self-intersection
+                                let offsetFactor = 0;
+                                if (dot < 0) {
+                                    offsetFactor = Math.abs(dot); // Scales from 0 (at 90deg) to 1 (at 180deg)
+                                }
+                                const offsetPx = R_turn * offsetFactor;
+
+                                const cross = v1x * v2y - v1y * v2x;
+                                const dirSign = cross >= 0 ? 1 : -1; // 1 = Right Turn, -1 = Left Turn
+
+                                // Left normals
+                                const n1x = v1y / len1; const n1y = -v1x / len1;
+                                const n2x = v2y / len2; const n2y = -v2x / len2;
+
+                                p1.x += n1x * offsetPx * dirSign;
+                                p1.y += n1y * offsetPx * dirSign;
+                                p2.x += n2x * offsetPx * dirSign;
+                                p2.y += n2y * offsetPx * dirSign;
+
+                                const midX = (p1.x + p2.x) / 2;
+                                const midY = (p1.y + p2.y) / 2;
+
+                                const outX = curr.x - midX;
+                                const outY = curr.y - midY;
+                                const outLen = Math.hypot(outX, outY);
+
+                                filletedNodes.push(p1);
+                                if (outLen > 0.001) {
+                                    // Soften the Bezier control point to prevent sharp parabolic tips which cause kerb bowties
+                                    const cpX = midX + (outX / outLen) * (outLen * 0.5);
+                                    const cpY = midY + (outY / outLen) * (outLen * 0.5);
+
+                                    const turnAngle = Math.acos(Math.max(-1, Math.min(1, dot)));
+                                    const numSubNodes = Math.max(3, Math.ceil((turnAngle / Math.PI) * 6));
+
+                                    for (let j = 1; j < numSubNodes; j++) {
+                                        const t = j / numSubNodes;
+                                        const invT = 1 - t;
+                                        filletedNodes.push({
+                                            x: invT * invT * p1.x + 2 * invT * t * cpX + t * t * p2.x,
+                                            y: invT * invT * p1.y + 2 * invT * t * cpY + t * t * p2.y
+                                        });
+                                    }
+                                }
+                                filletedNodes.push(p2);
+                                handled = true;
+                            }
+                        }
+
+                        if (!handled) {
+                            filletedNodes.push({ x: curr.x, y: curr.y });
+                        }
+                    }
+                    newNodes = filletedNodes;
+                }
+
+                applyStraightBias(newNodes);
+                allPassesData.push(processNodesIntoTrack(newNodes, lengthKm, trackWidth, direction));
+                currentInfluence *= 0.6;
+            }
+
+            if (window.engineVersion === 'v4') {
+                for (let resolveIter = 0; resolveIter < 10; resolveIter++) {
+                    const finalPass = allPassesData[allPassesData.length - 1];
+                    const left = finalPass.leftBoundary;
+                    const right = finalPass.rightBoundary;
+                    const numPts = left.length;
+
+                    let intersectionFound = null;
+
+                    const doIntersect = (p0, p1, p2, p3) => {
+                        let s1_x = p1.x - p0.x, s1_y = p1.y - p0.y;
+                        let s2_x = p3.x - p2.x, s2_y = p3.y - p2.y;
+                        let denom = (-s2_x * s1_y + s1_x * s2_y);
+                        if (Math.abs(denom) < 0.0001) return null;
+                        let s = (-s1_y * (p0.x - p2.x) + s1_x * (p0.y - p2.y)) / denom;
+                        let t = (s2_x * (p0.y - p2.y) - s2_y * (p0.x - p2.x)) / denom;
+                        if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
+                            return { x: p0.x + s * s1_x, y: p0.y + s * s1_y };
+                        }
+                        return null;
+                    };
+
+                    // Skip adjacent points to avoid swallowtail false positives (handled locally by knot untying)
+                    const skip = Math.floor(numPts * 0.05);
+
+                    for (let i = 0; i < numPts && !intersectionFound; i += 5) {
+                        for (let j = i + skip; j < numPts; j += 5) {
+                            let arrayDist = j - i;
+                            if (arrayDist > numPts / 2) arrayDist = numPts - arrayDist;
+                            if (arrayDist < skip) continue;
+
+                            let intLL = doIntersect(left[i], left[(i + 1) % numPts], left[j], left[(j + 1) % numPts]);
+                            if (intLL) { intersectionFound = intLL; break; }
+
+                            let intRR = doIntersect(right[i], right[(i + 1) % numPts], right[j], right[(j + 1) % numPts]);
+                            if (intRR) { intersectionFound = intRR; break; }
+
+                            let intLR = doIntersect(left[i], left[(i + 1) % numPts], right[j], right[(j + 1) % numPts]);
+                            if (intLR) { intersectionFound = intLR; break; }
+                        }
+                    }
+
+                    if (intersectionFound) {
+                        let sortedNodes = [...newNodes].sort((a, b) => {
+                            return Math.hypot(a.x - intersectionFound.x, a.y - intersectionFound.y) -
+                                Math.hypot(b.x - intersectionFound.x, b.y - intersectionFound.y);
+                        });
+
+                        let n1 = sortedNodes[0];
+                        let n2 = sortedNodes[1];
+
+                        let metersPerPx = trackWidth / finalPass.scaledTrackWidth;
+                        let pushPx = 20 / metersPerPx;
+
+                        [n1, n2].forEach(n => {
+                            let vx = n.x - intersectionFound.x;
+                            let vy = n.y - intersectionFound.y;
+                            let len = Math.hypot(vx, vy);
+                            if (len > 0) {
+                                n.x += (vx / len) * pushPx;
+                                n.y += (vy / len) * pushPx;
+                            }
+                        });
+
+                        allPassesData[allPassesData.length - 1] = processNodesIntoTrack(newNodes, lengthKm, trackWidth, direction);
+                    } else {
+                        break; // No intersections found, track is clean!
+                    }
+
+                    if (resolveIter === 9 && retryCount < 50) {
+                        return generatePassesEngine(seed + "x", lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts, retryCount + 1);
+                    }
+                }
+            }
+
+            return allPassesData;
+        }
+
+        function generatePassesTopological(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, passNodeCounts) {
+            function doLineSegmentsIntersect(p0, p1, p2, p3) {
+                let s1_x = p1.x - p0.x, s1_y = p1.y - p0.y;
+                let s2_x = p3.x - p2.x, s2_y = p3.y - p2.y;
+                let denom = (-s2_x * s1_y + s1_x * s2_y);
+                if (Math.abs(denom) < 0.0001) return false;
+                let s = (-s1_y * (p0.x - p2.x) + s1_x * (p0.y - p2.y)) / denom;
+                let t = (s2_x * (p0.y - p2.y) - s2_y * (p0.x - p2.x)) / denom;
+                return (s >= 0 && s <= 1 && t >= 0 && t <= 1);
+            }
+
+            const rand = getPRNG(seed);
+            const centerX = 400; const centerY = 225;
+            const baseRadius = 200; // Expanded core radius
+            const asymmetryFactor = asymmetry / 100;
+
+            const straightRegions = [];
+            const straightBiasPct = straightBias / 100;
+            if (straightBiasPct > 0) {
+                let numStraights = 1;
+                if (straightBias > 15) numStraights = 2;
+                if (straightBias > 40) numStraights = 3;
+                if (straightBias > 65) numStraights = 4;
+
+                let lenPerStraight = straightBiasPct / numStraights;
+                const maxStraightPct = 2.0 / lengthKm;
+                if (lenPerStraight > maxStraightPct) lenPerStraight = maxStraightPct;
+
+                const segmentSize = 1.0 / numStraights;
+                for (let s = 0; s < numStraights; s++) {
+                    const segmentStart = s * segmentSize;
+                    const maxJitter = Math.max(0, segmentSize - lenPerStraight);
+                    const jitter = rand() * maxJitter;
+                    straightRegions.push({ startPct: segmentStart + jitter, lenPct: lenPerStraight });
+                }
+            }
+
+            function applyStraightBias(nodes) {
+                const total = nodes.length;
+                straightRegions.forEach(region => {
+                    const startIdx = Math.floor(region.startPct * total);
+                    const nodesToFlatten = Math.floor(region.lenPct * total);
+
+                    if (nodesToFlatten >= 2) {
+                        const startNode = { ...nodes[startIdx] };
+                        const endNode = { ...nodes[(startIdx + nodesToFlatten) % total] };
+                        for (let j = 1; j < nodesToFlatten; j++) {
+                            const t = j / nodesToFlatten;
+                            const idx = (startIdx + j) % total;
+                            nodes[idx].x = startNode.x + (endNode.x - startNode.x) * t;
+                            nodes[idx].y = startNode.y + (endNode.y - startNode.y) * t;
+                        }
+                    }
+                });
+            }
+
+            let allPassesData = [];
+
+            // PASS 1: Base Geometric Hull (Harmonic Frequencies)
+            let currentNodes = [];
+            const p1Count = passNodeCounts[0];
+            const slice = (Math.PI * 2) / p1Count;
+            for (let i = 0; i < p1Count; i++) {
+                const angle = i * slice;
+                const harmonicDistortion = Math.sin(angle * 2) * 0.15 + Math.cos(angle * 3) * 0.1;
+                const r = baseRadius * (1.0 + harmonicDistortion) * (1.0 + Math.cos(angle) * asymmetryFactor);
+                currentNodes.push({ x: centerX + Math.cos(angle) * r, y: centerY + Math.sin(angle) * r });
+            }
+
+            applyStraightBias(currentNodes);
+            allPassesData.push(processNodesIntoTrack(currentNodes, lengthKm, trackWidth, direction));
+
+            // SUBSEQUENT PASSES: Normal Vector Displacement (Fractal Folding)
+            let currentInfluence = baseRadius * 0.85;
+
+            for (let pass = 1; pass < numPasses; pass++) {
+                const targetNodeCount = passNodeCounts[pass];
+                const prevCenterline = allPassesData[pass - 1].centerline;
+
+                let perim = 0;
+                const dists = [0];
+                for (let i = 0; i < prevCenterline.length; i++) {
+                    const pA = prevCenterline[i];
+                    const pB = prevCenterline[(i + 1) % prevCenterline.length];
+                    perim += Math.hypot(pB.x - pA.x, pB.y - pA.y);
+                    dists.push(perim);
+                }
+
+                let newNodes = [];
+                const harmonicPhase = rand() * Math.PI * 2;
+                const waves = pass + 1;
+
+                for (let i = 0; i < targetNodeCount; i++) {
+                    const targetDist = (i / targetNodeCount) * perim;
+                    let idx = 0;
+                    while (idx < dists.length - 1 && dists[idx + 1] < targetDist) idx++;
+
+                    const pA = prevCenterline[idx % prevCenterline.length];
+                    const pB = prevCenterline[(idx + 1) % prevCenterline.length];
+                    const segmentLen = dists[idx + 1] - dists[idx];
+                    const t = segmentLen === 0 ? 0 : (targetDist - dists[idx]) / segmentLen;
+
+                    const basePtX = pA.x + (pB.x - pA.x) * t;
+                    const basePtY = pA.y + (pB.y - pA.y) * t;
+
+                    let dx = pB.x - pA.x; let dy = pB.y - pA.y;
+                    let len = Math.hypot(dx, dy);
+                    if (len === 0) {
+                        const pPrev = prevCenterline[(idx - 1 + prevCenterline.length) % prevCenterline.length];
+                        dx = pB.x - pPrev.x; dy = pB.y - pPrev.y;
+                        len = Math.hypot(dx, dy);
+                    }
+                    const nx = len === 0 ? 0 : -dy / len;
+                    const ny = len === 0 ? 0 : dx / len;
+
+                    let structuralWave = Math.sin((i / targetNodeCount) * Math.PI * 2 * waves + harmonicPhase);
+                    let displacement = (structuralWave * 0.6 + (rand() - 0.5) * 0.8) * currentInfluence;
+                    const maxDisp = perim / 4;
+                    displacement = Math.max(-maxDisp, Math.min(maxDisp, displacement));
+
+                    let targetX = basePtX + nx * displacement;
+                    let targetY = basePtY + ny * displacement;
+
+                    // Raycast Clipping against already generated nodes in this pass to prevent crossing
+                    if (newNodes.length > 2) {
+                        const candidateNode = { x: targetX, y: targetY };
+                        const testOrigin = newNodes[newNodes.length - 1];
+                        let rayHit = false;
+                        for (let k = 0; k < newNodes.length - 2; k++) {
+                            if (doLineSegmentsIntersect(testOrigin, candidateNode, newNodes[k], newNodes[k + 1])) {
+                                rayHit = true; break;
+                            }
+                        }
+                        if (rayHit) {
+                            // Truncate displacement severely
+                            displacement *= 0.1;
+                            targetX = basePtX + nx * displacement;
+                            targetY = basePtY + ny * displacement;
+                        }
+                    }
+
+                    newNodes.push({ x: targetX, y: targetY });
+                }
+
+                // V3 Physics Relaxation Loop
+                let passPerimForPhysics = 0;
+                for (let i = 0; i < newNodes.length; i++) {
+                    const nxt = newNodes[(i + 1) % newNodes.length];
+                    passPerimForPhysics += Math.hypot(nxt.x - newNodes[i].x, nxt.y - newNodes[i].y);
+                }
+                const pxToM = (lengthKm * 1000) / passPerimForPhysics;
+                const minDistPx = 15 / pxToM; // 15 meters
+
+                const repelDist = 60;
+                const repelIters = 25; // High iterations, low clamp for smooth relaxation
+
+                for (let r = 0; r < repelIters; r++) {
+                    let pushForces = Array(newNodes.length).fill(null).map(() => ({ x: 0, y: 0 }));
+
+                    for (let i = 0; i < newNodes.length; i++) {
+                        const curr = newNodes[i];
+                        const next = newNodes[(i + 1) % newNodes.length];
+                        const prev = newNodes[(i - 1 + newNodes.length) % newNodes.length];
+
+                        // 1. Two-Way Structural Spring (target = minDistPx)
+                        const distToNext = Math.hypot(next.x - curr.x, next.y - curr.y);
+                        if (distToNext > 0.001) {
+                            const diff = minDistPx - distToNext;
+                            const dirX = (curr.x - next.x) / distToNext;
+                            const dirY = (curr.y - next.y) / distToNext;
+                            const springForce = diff * 0.15; // Push apart if < 15m, pull together if > 15m
+                            pushForces[i].x += dirX * springForce;
+                            pushForces[i].y += dirY * springForce;
+                            pushForces[(i + 1) % newNodes.length].x -= dirX * springForce;
+                            pushForces[(i + 1) % newNodes.length].y -= dirY * springForce;
+                        }
+
+                        // 2. Anti-Bowtie Folding Constraint
+                        const v1x = curr.x - prev.x; const v1y = curr.y - prev.y;
+                        const v2x = next.x - curr.x; const v2y = next.y - curr.y;
+                        const len1 = Math.hypot(v1x, v1y); const len2 = Math.hypot(v2x, v2y);
+                        if (len1 > 0 && len2 > 0) {
+                            const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+                            if (dot < -0.3) {
+                                const bisectorX = (v1x / len1 - v2x / len2);
+                                const bisectorY = (v1y / len1 - v2y / len2);
+                                const blen = Math.hypot(bisectorX, bisectorY);
+                                if (blen > 0.001) {
+                                    pushForces[i].x += (bisectorX / blen) * 4.0;
+                                    pushForces[i].y += (bisectorY / blen) * 4.0;
+                                }
+                            }
+                        }
+
+                        // 3. Magnetic Repulsion & Intersection Un-crossing
+                        for (let j = i + 2; j < newNodes.length; j++) {
+                            if (i === 0 && j >= newNodes.length - 1) continue;
+
+                            let dx = curr.x - newNodes[j].x; let dy = curr.y - newNodes[j].y;
+                            let dist = Math.hypot(dx, dy);
+
+                            if (dist < repelDist && dist > 0.001) {
+                                let overlap = repelDist - dist;
+                                let pushX = (dx / dist) * overlap * 0.15;
+                                let pushY = (dy / dist) * overlap * 0.15;
+                                pushForces[i].x += pushX; pushForces[i].y += pushY;
+                                pushForces[j].x -= pushX; pushForces[j].y -= pushY;
+                            }
+
+                            // Segment intersection check
+                            if (j > i + 2 && (i !== 0 || j !== newNodes.length - 1)) {
+                                if (doLineSegmentsIntersect(curr, next, newNodes[j], newNodes[(j + 1) % newNodes.length])) {
+                                    let midAB_x = (curr.x + next.x) / 2; let midAB_y = (curr.y + next.y) / 2;
+                                    let midCD_x = (newNodes[j].x + newNodes[(j + 1) % newNodes.length].x) / 2;
+                                    let midCD_y = (newNodes[j].y + newNodes[(j + 1) % newNodes.length].y) / 2;
+
+                                    let idx = midAB_x - midCD_x; let idy = midAB_y - midCD_y;
+                                    let idist = Math.hypot(idx, idy);
+                                    if (idist < 0.001) { idx = rand() - 0.5; idy = rand() - 0.5; idist = Math.hypot(idx, idy); }
+
+                                    let pushX = (idx / idist) * 8.0;
+                                    let pushY = (idy / idist) * 8.0;
+
+                                    pushForces[i].x += pushX; pushForces[i].y += pushY;
+                                    pushForces[(i + 1) % newNodes.length].x += pushX; pushForces[(i + 1) % newNodes.length].y += pushY;
+                                    pushForces[j].x -= pushX; pushForces[j].y -= pushY;
+                                    pushForces[(j + 1) % newNodes.length].x -= pushX; pushForces[(j + 1) % newNodes.length].y -= pushY;
+                                }
+                            }
+                        }
+                    }
+
+                    // Apply accumulated forces synchronously with Velocity Clamping
+                    const maxVel = 5.0;
+                    for (let i = 0; i < newNodes.length; i++) {
+                        let vx = pushForces[i].x; let vy = pushForces[i].y;
+                        let vlen = Math.hypot(vx, vy);
+                        if (vlen > maxVel) {
+                            vx = (vx / vlen) * maxVel;
+                            vy = (vy / vlen) * maxVel;
+                        }
+                        newNodes[i].x += vx; newNodes[i].y += vy;
                     }
                 }
 
@@ -1086,6 +2375,7 @@
         let cameraZoom = 1.0;
         let cameraPanX = 0;
         let cameraPanY = 0;
+        let cameraRotation = 0;
         let isDragging = false;
         let dragStartX = 0;
         let dragStartY = 0;
@@ -1099,6 +2389,7 @@
         let rulerP1 = { x: 0, y: 0 };
         let rulerP2 = { x: 0, y: 0 };
         let rulerDraggingNode = 0;
+        let selectedNodeInfo = null;
 
         function autoScaleView(canvas, trackData) {
             if (!trackData) return;
@@ -1128,12 +2419,50 @@
         }
 
         function worldToScreen(x, y) {
-            return { x: x * cameraZoom + cameraPanX, y: y * cameraZoom + cameraPanY };
+            const canvas = document.getElementById('track-canvas');
+            if (!canvas) return { x: 0, y: 0 };
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+
+            let sx = x * cameraZoom + cameraPanX;
+            let sy = y * cameraZoom + cameraPanY;
+
+            let dx = sx - cx;
+            let dy = sy - cy;
+            let rx = dx * Math.cos(cameraRotation) - dy * Math.sin(cameraRotation);
+            let ry = dx * Math.sin(cameraRotation) + dy * Math.cos(cameraRotation);
+
+            return { x: rx + cx, y: ry + cy };
+        }
+
+        function screenToWorld(sx, sy) {
+            const canvas = document.getElementById('track-canvas');
+            if (!canvas) return { x: 0, y: 0 };
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+
+            let dx = sx - cx;
+            let dy = sy - cy;
+            let rx = dx * Math.cos(-cameraRotation) - dy * Math.sin(-cameraRotation);
+            let ry = dx * Math.sin(-cameraRotation) + dy * Math.cos(-cameraRotation);
+
+            let wx = (rx + cx - cameraPanX) / cameraZoom;
+            let wy = (ry + cy - cameraPanY) / cameraZoom;
+
+            return { x: wx, y: wy };
+        }
+
+        function deepCopyArray(arr) {
+            if (!arr) return arr;
+            return arr.map(pt => ({ ...pt }));
         }
 
         // --- Viewport Scaling & Unified Ribbon Renderer ---
         function renderTrack(canvas, desiredLengthKm) {
-            const trackData = trackPassesGlobalData[viewingPassIndex];
+            const rawTrackData = trackPassesGlobalData[viewingPassIndex];
+            const trackData = rawTrackData;
             const ctx = canvas.getContext('2d');
 
             const dpr = window.devicePixelRatio || 1;
@@ -1155,6 +2484,7 @@
             const showSectors = document.getElementById('toggle-sectors').checked;
             const showTurns = document.getElementById('toggle-turns').checked;
             const showNodes = document.getElementById('toggle-nodes').checked;
+            const showSF = document.getElementById('toggle-sf').checked;
             const showRunoff = document.getElementById('toggle-runoff').checked;
             const showKerbs = document.getElementById('toggle-kerbs').checked;
             const showVerges = document.getElementById('toggle-verges').checked;
@@ -1177,8 +2507,8 @@
             const trackWidthMeters = parseInt(document.getElementById('width-slider').value, 10);
             const scaledTrackWidth = trackWidthMeters / metersPerPixel;
 
-            // FIA mandates standard track edge lines are physically 10-15cm wide
-            const whiteLineThickness = 0.15 / metersPerPixel;
+            // FIA mandates standard track edge lines are physically 10cm wide
+            const whiteLineThickness = 0.10 / metersPerPixel;
 
             // Scale factors for tracking physical lengths along the spline index points
             const ptsPerMeter = numPts / (desiredLengthKm * 1000);
@@ -1205,6 +2535,11 @@
             let displayCorners = trackData.corners;
 
             ctx.save();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            ctx.translate(cx, cy);
+            ctx.rotate(cameraRotation);
+            ctx.translate(-cx, -cy);
             ctx.translate(cameraPanX, cameraPanY);
             ctx.scale(cameraZoom, cameraZoom);
 
@@ -1224,31 +2559,27 @@
             }
 
             // --- Render Run-Off Areas (Underneath Main Ribbon) ---
-            if (showRunoff && trackData.leftBoundary.length > 0 && displayCorners) {
-                displayCorners.forEach(corner => {
-                    if (!corner.gravelTrapPoints || corner.gravelTrapPoints.length === 0) return;
-
-                    // --- 1. Draw Asphalt Deceleration Buffer Zone (Only if high severity) ---
-                    if (corner.isHighSeverity && corner.asphaltBufferPoints.length > 0) {
-                        ctx.beginPath();
-                        ctx.moveTo(corner.outerPoints[0].x, corner.outerPoints[0].y);
-                        for (let j = 1; j < corner.outerPoints.length; j++) ctx.lineTo(corner.outerPoints[j].x, corner.outerPoints[j].y);
-                        for (let j = corner.asphaltBufferPoints.length - 1; j >= 0; j--) ctx.lineTo(corner.asphaltBufferPoints[j].x, corner.asphaltBufferPoints[j].y);
-                        ctx.closePath();
-                        ctx.fillStyle = '#1e293b';
-                        ctx.fill();
-                    }
-
-                    // --- 2. Draw Gravel Trap (Aggregate) Zone ---
+            const renderRunoffPolys = (polys, fillStyle) => {
+                if (!polys) return;
+                polys.forEach(poly => {
+                    if (poly.outer.length === 0) return;
                     ctx.beginPath();
-                    let innerPts = (corner.isHighSeverity && corner.asphaltBufferPoints.length > 0) ? corner.asphaltBufferPoints : corner.outerPoints;
-                    ctx.moveTo(innerPts[0].x, innerPts[0].y);
-                    for (let j = 1; j < innerPts.length; j++) ctx.lineTo(innerPts[j].x, innerPts[j].y);
-                    for (let j = corner.gravelTrapPoints.length - 1; j >= 0; j--) ctx.lineTo(corner.gravelTrapPoints[j].x, corner.gravelTrapPoints[j].y);
+                    ctx.moveTo(poly.outer[0].x, poly.outer[0].y);
+                    for (let i = 1; i < poly.outer.length; i++) ctx.lineTo(poly.outer[i].x, poly.outer[i].y);
+                    for (let i = poly.inner.length - 1; i >= 0; i--) ctx.lineTo(poly.inner[i].x, poly.inner[i].y);
                     ctx.closePath();
-                    ctx.fillStyle = '#a8a29e';
+                    ctx.fillStyle = fillStyle;
                     ctx.fill();
                 });
+            };
+
+            if (showRunoff) {
+                // Gravel traps
+                renderRunoffPolys(trackData.leftRunoffPolygons, '#a8a29e');
+                renderRunoffPolys(trackData.rightRunoffPolygons, '#a8a29e');
+                // Asphalt buffers (drawn over gravel)
+                renderRunoffPolys(trackData.leftAsphaltPolygons, '#1e293b');
+                renderRunoffPolys(trackData.rightAsphaltPolygons, '#1e293b');
             }
 
             // --- Render Dynamic Physics-Based Barriers ---
@@ -1337,12 +2668,257 @@
                 });
             };
 
+            const renderPitWall = (barrierPoints) => {
+                if (!barrierPoints || barrierPoints.length < 2) return;
+
+                // 1. Base outline (border shadow)
+                ctx.beginPath();
+                ctx.moveTo(barrierPoints[0].x, barrierPoints[0].y);
+                for (let i = 1; i < barrierPoints.length; i++) ctx.lineTo(barrierPoints[i].x, barrierPoints[i].y);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.4 / metersPerPixel;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 2. Concrete core
+                ctx.beginPath();
+                ctx.moveTo(barrierPoints[0].x, barrierPoints[0].y);
+                for (let i = 1; i < barrierPoints.length; i++) ctx.lineTo(barrierPoints[i].x, barrierPoints[i].y);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.4 / metersPerPixel;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 3. Top debris fence / warning strip
+                ctx.beginPath();
+                ctx.moveTo(barrierPoints[0].x, barrierPoints[0].y);
+                for (let i = 1; i < barrierPoints.length; i++) ctx.lineTo(barrierPoints[i].x, barrierPoints[i].y);
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 0.3 / metersPerPixel;
+                ctx.setLineDash([2 / metersPerPixel, 2 / metersPerPixel]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 4. Align and draw 3 rectangular TechPro barrier blocks at each end
+                const drawTechProCushion = (startPt, dx, dy, isStart) => {
+                    let len = Math.hypot(dx, dy);
+                    if (len === 0) return;
+                    let tx = dx / len;
+                    let ty = dy / len;
+
+                    const L = 1.4 / metersPerPixel; // 1.4m block length
+                    const W = 1.0 / metersPerPixel; // 1.0m block width (aligned with concrete thickness)
+                    const dirSign = isStart ? -1 : 1;
+
+                    const colors = ['#ef4444', '#ffffff', '#ef4444']; // Red, White, Red alternating
+                    colors.forEach((color, index) => {
+                        let dist = (index + 0.5) * L * dirSign;
+                        let cx = startPt.x + tx * dist;
+                        let cy = startPt.y + ty * dist;
+
+                        ctx.save();
+                        ctx.translate(cx, cy);
+                        ctx.rotate(Math.atan2(ty, tx));
+
+                        // Block fill
+                        ctx.fillStyle = color;
+                        ctx.fillRect(-L / 2, -W / 2, L, W);
+
+                        // Block border
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = Math.max(1, 0.1 / metersPerPixel);
+                        ctx.strokeRect(-L / 2, -W / 2, L, W);
+
+                        ctx.restore();
+                    });
+                };
+
+                // Draw at start of wall (extending backward)
+                drawTechProCushion(barrierPoints[0], barrierPoints[1].x - barrierPoints[0].x, barrierPoints[1].y - barrierPoints[0].y, true);
+
+                // Draw at end of wall (extending forward)
+                let lastIdx = barrierPoints.length - 1;
+                drawTechProCushion(barrierPoints[lastIdx], barrierPoints[lastIdx].x - barrierPoints[lastIdx - 1].x, barrierPoints[lastIdx].y - barrierPoints[lastIdx - 1].y, false);
+            };
+
             if (showBarriers) {
                 renderBarrierLine(trackData.leftBarrierLine);
                 renderBarrierLine(trackData.rightBarrierLine);
+                if (trackData.pitWallLine && trackData.pitWallLine.length > 0) {
+                    renderPitWall(trackData.pitWallLine);
+                }
             }
 
-            // --- Render Pit Lane First (So main track seamlessly draws over the entry/exit points) ---
+            // --- Render FIA Apex & Exit Kerbing ---
+            if (showKerbs && displayCorners) {
+                const travelDir = 1;
+                const kerbWidth = 1.4 / metersPerPixel; // Robust standard FIA kerb width (1.4 meters)
+                const dashLen = 2.5 / metersPerPixel; // Crisp segments (2.5 meters)
+
+                const drawKerbSegment = (centerIdx, startOffsetMeters, endOffsetMeters, isInner, outerSide) => {
+                    let boundary = isInner
+                        ? (outerSide === 'right' ? trackData.leftBoundary : trackData.rightBoundary)
+                        : (outerSide === 'right' ? trackData.rightBoundary : trackData.leftBoundary);
+
+                    let stepSign = Math.sign(endOffsetMeters - startOffsetMeters);
+                    if (stepSign === 0) return;
+
+                    let strokes = [];
+                    let currentPoints = [];
+
+                    for (let m = startOffsetMeters; stepSign > 0 ? (m <= endOffsetMeters) : (m >= endOffsetMeters); m += stepSign * 0.5) {
+                        let offsetPts = Math.round(m * ptsPerMeter) * travelDir;
+                        let idx = (centerIdx + offsetPts + numPts) % numPts;
+
+
+                        let pt = boundary[idx];
+                        let shift = kerbWidth / 2 + whiteLineThickness / 2;
+                        currentPoints.push({ x: pt.x + pt.nx * shift, y: pt.y + pt.ny * shift });
+                    }
+
+                    if (currentPoints.length >= 2) strokes.push(currentPoints);
+
+                    strokes.forEach(points => {
+                        // --- Apply Laplacian Smooth Filter to eliminate fractal noise jaggedness ---
+                        for (let pass = 0; pass < 3; pass++) {
+                            if (points.length >= 3) {
+                                let smoothed = [];
+                                smoothed.push({ x: points[0].x, y: points[0].y });
+                                for (let j = 1; j < points.length - 1; j++) {
+                                    smoothed.push({
+                                        x: points[j].x * 0.4 + (points[j - 1].x + points[j + 1].x) * 0.3,
+                                        y: points[j].y * 0.4 + (points[j - 1].y + points[j + 1].y) * 0.3
+                                    });
+                                }
+                                smoothed.push({ x: points[points.length - 1].x, y: points[points.length - 1].y });
+                                points = smoothed;
+                            }
+                        }
+
+                        ctx.beginPath();
+                        ctx.moveTo(points[0].x, points[0].y);
+                        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+
+                        // Undercoat White
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = kerbWidth;
+                        ctx.lineCap = 'butt';
+                        ctx.lineJoin = 'round';
+                        ctx.setLineDash([]);
+                        ctx.stroke();
+
+                        // Overlay Red Dashes
+                        ctx.strokeStyle = '#ef4444'; // Red-500
+                        ctx.setLineDash([dashLen, dashLen]);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    });
+                };
+
+                const getTravelPts = (fromIdx, toIdx) => {
+                    return (toIdx - fromIdx + numPts) % numPts;
+                };
+
+                displayCorners.forEach((corner, i) => {
+                    const isV4 = window.engineVersion === 'v4';
+                    let curveMag = Math.abs(corner.curvature);
+
+                    // Dynamic scaling using Curvature Factor for maximum structural logic
+                    let curveFactor = Math.min(2.5, Math.max(0.6, 0.12 / Math.max(0.01, curveMag)));
+
+                    // Calculate actual physical straightaway distances between corners
+                    let entryLengthMeters = 30 * curveFactor;
+                    let exitLengthMeters = 30 * curveFactor;
+
+                    if (displayCorners.length > 1) {
+                        let prevCorner = displayCorners[(i - 1 + displayCorners.length) % displayCorners.length];
+                        let entryDistPts = getTravelPts(prevCorner.index, corner.index);
+                        let entryDistMeters = entryDistPts / ptsPerMeter;
+
+                        if (isV4) {
+                            let idealEntry = entryDistMeters * 0.35;
+                            entryLengthMeters = Math.min(78, Math.max(8, idealEntry));
+                            if (entryLengthMeters > entryDistMeters * 0.45) entryLengthMeters = entryDistMeters * 0.45;
+                        } else {
+                            entryLengthMeters = Math.min(78, Math.max(18, entryDistMeters * 0.30));
+                        }
+
+                        let nextCorner = displayCorners[(i + 1) % displayCorners.length];
+                        let exitDistPts = getTravelPts(corner.index, nextCorner.index);
+                        let exitDistMeters = exitDistPts / ptsPerMeter;
+
+                        if (isV4) {
+                            let idealExit = exitDistMeters * 0.35;
+                            exitLengthMeters = Math.min(75, Math.max(8, idealExit));
+                            if (exitLengthMeters > exitDistMeters * 0.45) exitLengthMeters = exitDistMeters * 0.45;
+                        } else {
+                            exitLengthMeters = Math.min(75, Math.max(18, exitDistMeters * 0.30));
+                        }
+                    }
+
+                    // --- Dynamic Corner Bounds Search (Stretches Apex Kerb Across the whole turn) ---
+                    let startOffsetPts = 0;
+                    const threshold = isV4 ? 0.015 : 0.04;
+                    const smoothedCurvatures = trackData.smoothedCurvatures || new Array(numPts).fill(0);
+
+                    while (startOffsetPts > -150) {
+                        let testIdx = (corner.index + (startOffsetPts - 1) * travelDir + numPts) % numPts;
+                        if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
+                            break;
+                        }
+                        startOffsetPts--;
+                    }
+
+                    let endOffsetPts = 0;
+                    while (endOffsetPts < 150) {
+                        let testIdx = (corner.index + (endOffsetPts + 1) * travelDir + numPts) % numPts;
+                        if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
+                            break;
+                        }
+                        endOffsetPts++;
+                    }
+
+                    // Convert spline index offsets to invariant physical meters relative to the apex
+                    let cornerStartMeters = startOffsetPts / ptsPerMeter;
+                    let cornerEndMeters = endOffsetPts / ptsPerMeter;
+
+                    // Inside Apex Kerb (Stretches beautifully across the entire calculated corner boundary)
+                    drawKerbSegment(corner.index, cornerStartMeters, cornerEndMeters, true, corner.outerSide);
+
+                    // Outside Exit Kerb (Starts exactly at corner exit, flows down exitLengthMeters)
+                    let exitStart = isV4 ? cornerEndMeters : cornerEndMeters;
+                    drawKerbSegment(corner.index, exitStart, exitStart + exitLengthMeters, false, corner.outerSide);
+
+                    // Outside Entry Kerb (Starts entryLengthMeters upstream, ends closer to the apex)
+                    let entryEnd = isV4 ? cornerStartMeters : cornerStartMeters * 0.5;
+                    drawKerbSegment(corner.index, cornerStartMeters - entryLengthMeters, entryEnd, false, corner.outerSide);
+                });
+            }
+
+
+
+            if (trackData.pitSlowLaneCenterline && trackData.pitSlowLaneCenterline.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.pitSlowLaneCenterline[0].x, trackData.pitSlowLaneCenterline[0].y);
+                for (let i = 1; i < trackData.pitSlowLaneCenterline.length; i++) {
+                    ctx.lineTo(trackData.pitSlowLaneCenterline[i].x, trackData.pitSlowLaneCenterline[i].y);
+                }
+
+                const scaledSlowWidth = 9 / metersPerPixel;
+
+                ctx.strokeStyle = '#ffffff'; // White boundary
+                ctx.lineWidth = scaledSlowWidth + (whiteLineThickness * 2);
+                ctx.lineJoin = 'miter';
+                ctx.lineCap = 'butt';
+                ctx.stroke();
+
+                ctx.strokeStyle = '#334155'; // Darker asphalt for slow lane
+                ctx.lineWidth = scaledSlowWidth;
+                ctx.stroke();
+            }
+
             if (trackData.pitLaneCenterline && trackData.pitLaneCenterline.length > 0) {
                 ctx.beginPath();
                 ctx.moveTo(trackData.pitLaneCenterline[0].x, trackData.pitLaneCenterline[0].y);
@@ -1350,19 +2926,30 @@
                     ctx.lineTo(trackData.pitLaneCenterline[i].x, trackData.pitLaneCenterline[i].y);
                 }
 
-                const pitWidthMeters = 12; // Minimum 12m pit lane width
-                const scaledPitWidth = pitWidthMeters / metersPerPixel;
+                const scaledFastWidth = 5 / metersPerPixel;
 
-                ctx.strokeStyle = '#ffffff'; // 15cm white boundary line for pit lane
-                // Add line thickness * 2 because the stroke is centered underneath the asphalt
-                ctx.lineWidth = scaledPitWidth + (whiteLineThickness * 2);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = scaledFastWidth + (whiteLineThickness * 2);
                 ctx.lineJoin = 'round';
                 ctx.lineCap = 'round';
                 ctx.stroke();
 
-                ctx.strokeStyle = '#475569'; // Lighter asphalt for distinction
-                ctx.lineWidth = scaledPitWidth;
+                ctx.strokeStyle = '#475569'; // Fast lane asphalt
+                ctx.lineWidth = scaledFastWidth;
                 ctx.stroke();
+            }
+
+            if (trackData.pitDividerLine && trackData.pitDividerLine.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(trackData.pitDividerLine[0].x, trackData.pitDividerLine[0].y);
+                for (let i = 1; i < trackData.pitDividerLine.length; i++) {
+                    ctx.lineTo(trackData.pitDividerLine[i].x, trackData.pitDividerLine[i].y);
+                }
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 0.15 / metersPerPixel;
+                ctx.setLineDash([2 / metersPerPixel, 2 / metersPerPixel]);
+                ctx.stroke();
+                ctx.setLineDash([]);
             }
 
             // --- Render Main Asphalt Ribbon (Double Loop Even-Odd Fill Rule) ---
@@ -1400,154 +2987,42 @@
                 ctx.lineWidth = whiteLineThickness;
                 ctx.stroke();
 
-                // --- Render FIA Apex & Exit Kerbing ---
-                if (showKerbs && displayCorners) {
-                    const travelDir = trackData.direction === 'CCW' ? -1 : 1;
-                    const kerbWidth = 1.4 / metersPerPixel; // Robust standard FIA kerb width (1.4 meters)
-                    const dashLen = 2.5 / metersPerPixel; // Crisp segments (2.5 meters)
-
-                    const drawKerbSegment = (centerIdx, startOffsetMeters, endOffsetMeters, isInner, outerSide) => {
-                        let boundary = isInner
-                            ? (outerSide === 'right' ? trackData.leftBoundary : trackData.rightBoundary)
-                            : (outerSide === 'right' ? trackData.rightBoundary : trackData.leftBoundary);
-
-                        let stepSign = Math.sign(endOffsetMeters - startOffsetMeters);
-                        if (stepSign === 0) return;
-
-                        let points = [];
-                        // Step sequentially in stable half-meter increments to construct invariant geometries
-                        for (let m = startOffsetMeters; stepSign > 0 ? (m <= endOffsetMeters) : (m >= endOffsetMeters); m += stepSign * 0.5) {
-                            let offsetPts = Math.round(m * ptsPerMeter) * travelDir;
-                            let idx = (centerIdx + offsetPts + numPts) % numPts;
-                            let pt = boundary[idx];
-
-                            let shift = kerbWidth / 2 + whiteLineThickness / 2;
-                            points.push({ x: pt.x + pt.nx * shift, y: pt.y + pt.ny * shift });
-                        }
-
-                        // Enforce a minimum safety clamp of 2 points to guarantee line segments stay visible
-                        if (points.length < 2) {
-                            let offsetStart = Math.round(startOffsetMeters * ptsPerMeter) * travelDir;
-                            let offsetEnd = Math.round(endOffsetMeters * ptsPerMeter) * travelDir;
-                            if (offsetStart === offsetEnd) {
-                                offsetEnd += travelDir;
-                            }
-                            let idxStart = (centerIdx + offsetStart + numPts) % numPts;
-                            let idxEnd = (centerIdx + offsetEnd + numPts) % numPts;
-
-                            let ptStart = boundary[idxStart];
-                            let ptEnd = boundary[idxEnd];
-
-                            let shift = kerbWidth / 2 + whiteLineThickness / 2;
-                            points = [
-                                { x: ptStart.x + ptStart.nx * shift, y: ptStart.y + ptStart.ny * shift },
-                                { x: ptEnd.x + ptEnd.nx * shift, y: ptEnd.y + ptEnd.ny * shift }
-                            ];
-                        }
-
-                        // --- Apply Laplacian Smooth Filter to eliminate fractal noise jaggedness ---
-                        for (let pass = 0; pass < 3; pass++) {
-                            if (points.length >= 3) {
-                                let smoothed = [];
-                                smoothed.push({ x: points[0].x, y: points[0].y });
-                                for (let j = 1; j < points.length - 1; j++) {
-                                    smoothed.push({
-                                        x: points[j].x * 0.4 + (points[j - 1].x + points[j + 1].x) * 0.3,
-                                        y: points[j].y * 0.4 + (points[j - 1].y + points[j + 1].y) * 0.3
-                                    });
-                                }
-                                smoothed.push({ x: points[points.length - 1].x, y: points[points.length - 1].y });
-                                points = smoothed;
-                            }
-                        }
-
-                        ctx.beginPath();
-                        ctx.moveTo(points[0].x, points[0].y);
-                        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-
-                        // Undercoat White
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.lineWidth = kerbWidth;
-                        ctx.lineCap = 'butt';
-                        ctx.lineJoin = 'round';
-                        ctx.setLineDash([]);
-                        ctx.stroke();
-
-                        // Overlay Red Dashes
-                        ctx.strokeStyle = '#ef4444'; // Red-500
-                        ctx.setLineDash([dashLen, dashLen]);
-                        ctx.stroke();
-                        ctx.setLineDash([]);
-                    };
-
-                    const getTravelPts = (fromIdx, toIdx) => {
-                        if (trackData.direction === 'CCW') {
-                            return (fromIdx - toIdx + numPts) % numPts;
-                        } else {
-                            return (toIdx - fromIdx + numPts) % numPts;
-                        }
-                    };
-
-                    displayCorners.forEach((corner, i) => {
-                        let curveMag = Math.abs(corner.curvature);
-
-                        // Dynamic scaling using Curvature Factor for maximum structural logic
-                        let curveFactor = Math.min(2.5, Math.max(0.6, 0.12 / Math.max(0.01, curveMag)));
-
-                        // Calculate actual physical straightaway distances between corners
-                        let entryLengthMeters = 25 * curveFactor;
-                        let exitLengthMeters = 30 * curveFactor;
-
-                        if (displayCorners.length > 1) {
-                            let prevCorner = displayCorners[(i - 1 + displayCorners.length) % displayCorners.length];
-                            let entryDistPts = getTravelPts(prevCorner.index, corner.index);
-                            let entryDistMeters = entryDistPts / ptsPerMeter;
-                            // Entry kerb scales to 25% of the preceding straightaway (clamped safely)
-                            entryLengthMeters = Math.min(65, Math.max(15, entryDistMeters * 0.25));
-
-                            let nextCorner = displayCorners[(i + 1) % displayCorners.length];
-                            let exitDistPts = getTravelPts(corner.index, nextCorner.index);
-                            let exitDistMeters = exitDistPts / ptsPerMeter;
-                            // Exit kerb scales to 30% of the succeeding straightaway (clamped safely)
-                            exitLengthMeters = Math.min(75, Math.max(18, exitDistMeters * 0.30));
-                        }
-
-                        // --- Dynamic Corner Bounds Search (Stretches Apex Kerb Across the whole turn) ---
-                        let startOffsetPts = 0;
-                        const threshold = 0.04;
-                        const smoothedCurvatures = trackData.smoothedCurvatures || new Array(numPts).fill(0);
-
-                        while (startOffsetPts > -150) {
-                            let testIdx = (corner.index + (startOffsetPts - 1) * travelDir + numPts) % numPts;
-                            if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
-                                break;
-                            }
-                            startOffsetPts--;
-                        }
-
-                        let endOffsetPts = 0;
-                        while (endOffsetPts < 150) {
-                            let testIdx = (corner.index + (endOffsetPts + 1) * travelDir + numPts) % numPts;
-                            if (Math.abs(smoothedCurvatures[testIdx]) < threshold) {
-                                break;
-                            }
-                            endOffsetPts++;
-                        }
-
-                        // Convert spline index offsets to invariant physical meters relative to the apex
-                        let cornerStartMeters = startOffsetPts / ptsPerMeter;
-                        let cornerEndMeters = endOffsetPts / ptsPerMeter;
-
-                        // Inside Apex Kerb (Stretches beautifully across the entire calculated corner boundary)
-                        drawKerbSegment(corner.index, cornerStartMeters, cornerEndMeters, true, corner.outerSide);
-
-                        // Outside Exit Kerb (Starts exactly at corner exit, flows down exitLengthMeters)
-                        drawKerbSegment(corner.index, cornerEndMeters, cornerEndMeters + exitLengthMeters, false, corner.outerSide);
-
-                        // Outside Entry Kerb (Starts entryLengthMeters upstream, ends exactly at corner start)
-                        drawKerbSegment(corner.index, cornerStartMeters - entryLengthMeters, cornerStartMeters, false, corner.outerSide);
-                    });
+                // --- Pit Entry / Exit Blend Lines ---
+                if (trackData.pitEntryBlendLine && trackData.pitEntryBlendLine.length > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(trackData.pitEntryBlendLine[0].x, trackData.pitEntryBlendLine[0].y);
+                    for (let i = 1; i < trackData.pitEntryBlendLine.length; i++) {
+                        ctx.lineTo(trackData.pitEntryBlendLine[i].x, trackData.pitEntryBlendLine[i].y);
+                    }
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = whiteLineThickness;
+                    ctx.stroke();
                 }
+
+                if (trackData.pitExitBlendLine && trackData.pitExitBlendLine.length > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(trackData.pitExitBlendLine[0].x, trackData.pitExitBlendLine[0].y);
+                    for (let i = 1; i < trackData.pitExitBlendLine.length; i++) {
+                        ctx.lineTo(trackData.pitExitBlendLine[i].x, trackData.pitExitBlendLine[i].y);
+                    }
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = whiteLineThickness;
+                    ctx.stroke();
+                }
+
+                // --- Safety Car Lines ---
+                const drawSCLine = (linePts) => {
+                    if (linePts && linePts.length === 2) {
+                        ctx.beginPath();
+                        ctx.moveTo(linePts[0].x, linePts[0].y);
+                        ctx.lineTo(linePts[1].x, linePts[1].y);
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = whiteLineThickness * 1.5;
+                        ctx.stroke();
+                    }
+                };
+                drawSCLine(trackData.sc1Line);
+                drawSCLine(trackData.sc2Line);
 
                 // --- Draw Sectors and S/F Overlays ---
                 if (showSectors) {
@@ -1588,20 +3063,21 @@
                         ptNext = trackData.centerline[(idx + 1) % numPts];
                     }
 
-                    let dirX = ptNext.x - pt.x;
-                    let dirY = ptNext.y - pt.y;
-                    let len = Math.hypot(dirX, dirY);
-                    if (len > 0) { dirX /= len; dirY /= len; }
-
-                    ctx.save();
-                    ctx.translate(pt.x, pt.y);
-                    ctx.rotate(Math.atan2(dirY, dirX));
+                    let sfDirX = ptNext.x - pt.x;
+                    let sfDirY = ptNext.y - pt.y;
+                    let sfLen = Math.hypot(sfDirX, sfDirY);
+                    if (sfLen > 0) { sfDirX /= sfLen; sfDirY /= sfLen; }
 
                     const halfW = scaledTrackWidth / 2;
 
-                    // Solid white Start line
+                    // Draw S/F line (FIA mandates 40cm wide)
+                    ctx.save();
+                    ctx.translate(pt.x, pt.y);
+                    ctx.rotate(Math.atan2(sfDirY, sfDirX));
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(-Math.max(1.5 / cameraZoom, scaledTrackWidth * 0.03) / 2, -halfW, Math.max(1.5 / cameraZoom, scaledTrackWidth * 0.03), scaledTrackWidth);
+                    const sfLineWidth = 0.40 / metersPerPixel;
+                    ctx.fillRect(-sfLineWidth / 2, -halfW, sfLineWidth, scaledTrackWidth);
+                    ctx.restore();
 
                     // FIA Starting Box Generation
                     const gridSpacingMeters = 8;
@@ -1611,26 +3087,75 @@
                     const numCars = 20;
 
                     ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = 1.5 / cameraZoom;
+                    ctx.lineWidth = 0.10 / metersPerPixel; // 10cm painted grid lines
+
+                    let accumulatedDist = 0;
+                    let currIdx = idx;
+                    let stepIdx = trackData.direction === 'CCW' ? 1 : -1;
 
                     for (let i = 0; i < numCars; i++) {
-                        // Stagger backwards from S/F line
                         let distBack = (i + 1) * gridSpacingPixels;
-                        let sideOffset = (i % 2 === 0) ? (halfW / 2) : (-halfW / 2);
-                        let startX = -distBack;
 
-                        // Box Outline
-                        ctx.strokeRect(startX - boxLength, sideOffset - boxWidth / 2, boxLength, boxWidth);
+                        // Walk backwards along centerline to find exact physical point for this box
+                        let boxPt = { x: pt.x, y: pt.y };
+                        let boxLocalIdx = currIdx;
+
+                        // We continue walking from where we left off to save time
+                        for (let safety = 0; safety < numPts; safety++) {
+                            let nextIdx = (currIdx + stepIdx + numPts) % numPts;
+                            let p1 = trackData.centerline[currIdx];
+                            let p2 = trackData.centerline[nextIdx];
+                            let dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+                            if (accumulatedDist + dist >= distBack) {
+                                let t = (distBack - accumulatedDist) / dist;
+                                boxPt = {
+                                    x: p1.x + (p2.x - p1.x) * t,
+                                    y: p1.y + (p2.y - p1.y) * t
+                                };
+                                boxLocalIdx = currIdx;
+                                break;
+                            }
+                            accumulatedDist += dist;
+                            currIdx = nextIdx;
+                        }
+
+                        // Determine local tangent direction at this specific box location
+                        let ptFor = trackData.centerline[(boxLocalIdx - stepIdx + numPts) % numPts]; // one point ahead in driving direction
+                        let ptBack = trackData.centerline[(boxLocalIdx + stepIdx + numPts) % numPts]; // one point behind in driving direction
+
+                        // Vector from Back to Forward
+                        let dirX = ptFor.x - ptBack.x;
+                        let dirY = ptFor.y - ptBack.y;
+                        let mag = Math.hypot(dirX, dirY);
+                        if (mag > 0) { dirX /= mag; dirY /= mag; }
+
+                        // Calculate normal vector (right side)
+                        const nx = -dirY;
+                        const ny = dirX;
+
+                        let sideOffset = (i % 2 === 0) ? (halfW / 2) : (-halfW / 2);
+
+                        // Position is the center-front of the box
+                        let startX = boxPt.x + nx * sideOffset;
+                        let startY = boxPt.y + ny * sideOffset;
+
+                        ctx.save();
+                        ctx.translate(startX, startY);
+                        ctx.rotate(Math.atan2(dirY, dirX));
+
+                        // Box Outline (drawn backwards from the start line of the box)
+                        ctx.strokeRect(-boxLength, -boxWidth / 2, boxLength, boxWidth);
 
                         // Box Start Hash
                         ctx.beginPath();
-                        ctx.moveTo(startX, sideOffset - boxWidth / 2 - (1 / metersPerPixel));
-                        ctx.lineTo(startX, sideOffset + boxWidth / 2 + (1 / metersPerPixel));
-                        ctx.lineWidth = 2.5 / cameraZoom;
+                        ctx.moveTo(0, -boxWidth / 2 - (1 / metersPerPixel));
+                        ctx.lineTo(0, boxWidth / 2 + (1 / metersPerPixel));
+                        ctx.lineWidth = 0.10 / metersPerPixel; // 10cm hash line
                         ctx.stroke();
-                    }
 
-                    ctx.restore();
+                        ctx.restore();
+                    }
                 };
 
                 drawFIAGrid(sfIndex);
@@ -1640,9 +3165,13 @@
             if (showNodes) {
                 if (viewingPassIndex > 0 && trackData.controlNodes.length > 0) {
                     ctx.beginPath();
-                    ctx.moveTo(trackData.controlNodes[0].x, trackData.controlNodes[0].y);
+                    let firstX = trackData.controlNodes[0].renderX !== undefined ? trackData.controlNodes[0].renderX : trackData.controlNodes[0].x;
+                    let firstY = trackData.controlNodes[0].renderY !== undefined ? trackData.controlNodes[0].renderY : trackData.controlNodes[0].y;
+                    ctx.moveTo(firstX, firstY);
                     for (let i = 1; i < trackData.controlNodes.length; i++) {
-                        ctx.lineTo(trackData.controlNodes[i].x, trackData.controlNodes[i].y);
+                        let px = trackData.controlNodes[i].renderX !== undefined ? trackData.controlNodes[i].renderX : trackData.controlNodes[i].x;
+                        let py = trackData.controlNodes[i].renderY !== undefined ? trackData.controlNodes[i].renderY : trackData.controlNodes[i].y;
+                        ctx.lineTo(px, py);
                     }
                     ctx.closePath();
                     ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
@@ -1653,12 +3182,14 @@
                 }
 
                 trackData.controlNodes.forEach(node => {
-                    const screenPt = worldToScreen(node.x, node.y);
+                    const px = node.renderX !== undefined ? node.renderX : node.x;
+                    const py = node.renderY !== undefined ? node.renderY : node.y;
+                    const screenPt = worldToScreen(px, py);
                     const screenInner = worldToScreen(node.innerX, node.innerY);
                     const screenOuter = worldToScreen(node.outerX, node.outerY);
 
                     ctx.save();
-                    ctx.setTransform(1, 0, 0, 1, 0, 0); // Drop out of translate briefly for pure screen space lines
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // Drop out of translate briefly for pure screen space lines, but keep DPR scale
 
                     ctx.beginPath();
                     ctx.moveTo(screenInner.x, screenInner.y); ctx.lineTo(screenOuter.x, screenOuter.y);
@@ -1734,7 +3265,9 @@
                 drawScreenLabel(sector2EndIdx, "S2 | S3", "#f97316", false);
             }
 
-            drawScreenLabel(sfIndex, "START / FINISH", "#000000", true);
+            if (showSF) {
+                drawScreenLabel(sfIndex, "START / FINISH", "#000000", true);
+            }
 
             // Turn Corner Labels
             if (showTurns) {
@@ -1809,6 +3342,80 @@
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(text, midX, midY);
             }
+            // --- Render Selected Node Info Overlay ---
+            const htmlPanel = document.getElementById('html-node-info-panel');
+            if (selectedNodeInfo) {
+                const sp = worldToScreen(selectedNodeInfo.worldX, selectedNodeInfo.worldY);
+                const targetX = sp.x;
+                const targetY = sp.y;
+
+                const panelWidth = 256;
+                const panelX = Math.min((canvas.width / dpr) - (panelWidth + 10), targetX + 40);
+                const panelY = Math.max(10, targetY - 80);
+
+                ctx.save();
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // Ensure DPR scaling
+
+                // Draw connecting line
+                ctx.beginPath();
+                ctx.moveTo(targetX, targetY);
+                ctx.lineTo(panelX, panelY);
+                ctx.strokeStyle = '#0ea5e9'; // sky-500
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+
+                // Update HTML Panel
+                htmlPanel.style.left = panelX + 'px';
+                htmlPanel.style.top = panelY + 'px';
+                htmlPanel.classList.remove('hidden');
+
+                document.getElementById('node-info-title').textContent = selectedNodeInfo.title;
+                document.getElementById('node-info-curv').textContent = selectedNodeInfo.curvature.toFixed(4);
+                document.getElementById('node-info-dir').textContent = selectedNodeInfo.direction;
+                const displayAngle = selectedNodeInfo.uiAngle !== undefined ? selectedNodeInfo.uiAngle : selectedNodeInfo.extTelemetry.angle_035;
+                document.getElementById('node-info-angle').textContent = (displayAngle * 180 / Math.PI).toFixed(1) + '°';
+                document.getElementById('node-info-pos').textContent = `${selectedNodeInfo.trackPosition} (Idx ${selectedNodeInfo.centerlineIdx})`;
+                document.getElementById('node-info-reason').textContent = selectedNodeInfo.reason;
+
+                const btn = document.getElementById('node-info-rl-btn');
+                const isExactCorner = selectedNodeInfo.title.includes('Corner Apex');
+                btn.textContent = isExactCorner ? "Mark: Not a corner" : "Mark: Is a corner";
+
+                btn.onclick = () => {
+                    const humanLabel = !isExactCorner;
+
+                    let algoCaughtIt = isExactCorner;
+                    if (!algoCaughtIt && trackData && trackData.corners) {
+                        const numPts = trackData.centerline.length;
+                        algoCaughtIt = trackData.corners.some(c => {
+                            const dist = Math.abs(c.index - selectedNodeInfo.centerlineIdx);
+                            return Math.min(dist, numPts - dist) <= 30; // 30 points tolerance
+                        });
+                    }
+
+                    const logData = {
+                        engine_version: window.engineVersion,
+                        is_corner_algo: algoCaughtIt,
+                        is_corner_human: humanLabel,
+                        curvature: selectedNodeInfo.curvature,
+                        peak_neighborhood: selectedNodeInfo.peakVal !== undefined ? selectedNodeInfo.peakVal : Math.abs(selectedNodeInfo.curvature),
+                        baseline_threshold: selectedNodeInfo.baselineThreshold || 0.055,
+                        direction: selectedNodeInfo.direction,
+                        track_pos_pct: parseFloat(selectedNodeInfo.trackPosition),
+                        centerline_idx: selectedNodeInfo.centerlineIdx,
+                        total_angle_rads: selectedNodeInfo.totalAngle || 0,
+                        ...selectedNodeInfo.extTelemetry
+                    };
+                    const terminal = document.getElementById('rl-terminal');
+                    terminal.innerHTML += JSON.stringify(logData) + "\n";
+                    terminal.scrollTop = terminal.scrollHeight;
+                };
+            } else {
+                if (htmlPanel) htmlPanel.classList.add('hidden');
+            }
         }
 
         // --- Dynamic Slider UI Injection ---
@@ -1860,7 +3467,11 @@
 
             const currentPassNodes = userPassNodeConfigs.slice(0, numPasses);
 
-            trackPassesGlobalData = generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, currentPassNodes);
+            if (window.engineVersion === 'v3') {
+                trackPassesGlobalData = generatePassesTopological(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, currentPassNodes);
+            } else {
+                trackPassesGlobalData = generatePassesEngine(seed, lengthKm, trackWidth, straightBias, asymmetry, direction, numPasses, currentPassNodes);
+            }
             viewingPassIndex = numPasses - 1;
 
             if (reCenter) {
@@ -1909,11 +3520,416 @@
                 }
             }
 
+            let clickedNode = false;
+            if (trackPassesGlobalData.length > 0) {
+                const trackData = trackPassesGlobalData[viewingPassIndex];
+                const showNodes = document.getElementById('toggle-nodes').checked;
+                const showTurns = document.getElementById('toggle-turns').checked;
+
+                const getExtendedTelemetry = (idx) => {
+                    const numPts = trackData.centerline.length;
+                    const turnSign = Math.sign(trackData.smoothedCurvatures[idx]);
+
+                    const walkSegment = (threshold) => {
+                        let s = idx, e = idx;
+                        for (let step = 0; step < 250; step++) {
+                            const cIdx = (idx - step + numPts) % numPts;
+                            if (Math.sign(trackData.smoothedCurvatures[cIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[cIdx]) >= threshold) s = cIdx;
+                            else break;
+                        }
+                        for (let step = 0; step < 250; step++) {
+                            const cIdx = (idx + step) % numPts;
+                            if (Math.sign(trackData.smoothedCurvatures[cIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[cIdx]) >= threshold) e = cIdx;
+                            else break;
+                        }
+                        return { s, e };
+                    };
+
+                    const seg005 = walkSegment(0.005);
+                    const seg035 = walkSegment(0.035);
+
+                    const getAngle = (s, e) => {
+                        let sum = 0;
+                        let loopIdx = s;
+                        while (true) {
+                            sum += trackData.smoothedCurvatures[loopIdx];
+                            if (loopIdx === e) break;
+                            loopIdx = (loopIdx + 1) % numPts;
+                        }
+                        return Math.abs(sum) / 6.0;
+                    };
+
+                    const getSegStats = (s, e) => {
+                        let maxCurv = 0;
+                        let sumCurv = 0;
+                        let count = 0;
+                        let loopIdx = s;
+                        while (true) {
+                            const val = Math.abs(trackData.smoothedCurvatures[loopIdx]);
+                            if (val > maxCurv) maxCurv = val;
+                            sumCurv += val;
+                            count++;
+                            if (loopIdx === e) break;
+                            loopIdx = (loopIdx + 1) % numPts;
+                        }
+                        return { maxCurv, avgCurv: sumCurv / count, lengthPts: count };
+                    };
+
+                    const stats005 = getSegStats(seg005.s, seg005.e);
+                    const stats035 = getSegStats(seg035.s, seg035.e);
+
+                    let distToOppPeak = 0;
+                    for (let step = 1; step < numPts / 2; step++) {
+                        const checkIdx = (idx + step) % numPts;
+                        if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === -turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.035) {
+                            distToOppPeak = step; break;
+                        }
+                    }
+
+                    return {
+                        angle_005: getAngle(seg005.s, seg005.e),
+                        angle_035: getAngle(seg035.s, seg035.e),
+                        len_005: stats005.lengthPts,
+                        len_035: stats035.lengthPts,
+                        max_005: stats005.maxCurv,
+                        avg_005: stats005.avgCurv,
+                        max_035: stats035.maxCurv,
+                        avg_035: stats035.avgCurv,
+                        dist_to_next_opp: distToOppPeak
+                    };
+                };
+
+                if (showTurns && trackData.corners) {
+                    for (let i = 0; i < trackData.corners.length; i++) {
+                        const corner = trackData.corners[i];
+                        const sp = worldToScreen(corner.coord.x, corner.coord.y);
+                        if (Math.hypot(mouseX - sp.x, mouseY - sp.y) < 15) {
+                            const numPts = trackData.smoothedCurvatures.length;
+                            let distancePts = trackData.direction === 'CCW' ? (trackData.sfIndex - corner.index + numPts) % numPts : (corner.index - trackData.sfIndex + numPts) % numPts;
+                            const pct = ((distancePts / numPts) * 100).toFixed(1);
+
+                            const isV2 = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+                            const isV4 = window.engineVersion === 'v4';
+                            const apexNeighborhood = isV4 ? 25 : (isV2 ? 25 : 22);
+                            const baselineCurveThreshold = isV4 ? 0.045 : (isV2 ? 0.045 : 0.055);
+
+                            let totalAngle = 0;
+                            if (isV4) {
+                                let startIdx = corner.index;
+                                let endIdx = corner.index;
+                                const turnSign = Math.sign(trackData.smoothedCurvatures[corner.index]);
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (corner.index - step + numPts) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                    else break;
+                                }
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (corner.index + step) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                    else break;
+                                }
+                                let angleDiff = 0;
+                                let loopIdx = startIdx;
+                                while (true) {
+                                    angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                    if (loopIdx === endIdx) break;
+                                    loopIdx = (loopIdx + 1) % numPts;
+                                }
+                                totalAngle = Math.abs(angleDiff) / 6.0;
+                            } else if (isV2) {
+                                let startIdx = corner.index;
+                                let endIdx = corner.index;
+                                const turnSign = Math.sign(trackData.smoothedCurvatures[corner.index]);
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (corner.index - step + numPts) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                    else break;
+                                }
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (corner.index + step) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                    else break;
+                                }
+                                let angleDiff = 0;
+                                let loopIdx = startIdx;
+                                while (true) {
+                                    angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                    if (loopIdx === endIdx) break;
+                                    loopIdx = (loopIdx + 1) % numPts;
+                                }
+                                totalAngle = Math.abs(angleDiff) / 6.0;
+                            }
+
+                            let uiAngle = 0;
+                            if (trackData.corners && trackData.corners.length >= 3) {
+                                const numCorners = trackData.corners.length;
+                                const cPrev = trackData.corners[(i - 1 + numCorners) % numCorners];
+                                const cNext = trackData.corners[(i + 1) % numCorners];
+                                const hIn = Math.atan2(corner.coord.y - cPrev.coord.y, corner.coord.x - cPrev.coord.x);
+                                const hOut = Math.atan2(cNext.coord.y - corner.coord.y, cNext.coord.x - corner.coord.x);
+                                let aDiff = hOut - hIn;
+                                while (aDiff > Math.PI) aDiff -= 2 * Math.PI;
+                                while (aDiff < -Math.PI) aDiff += 2 * Math.PI;
+                                uiAngle = Math.abs(aDiff);
+                            }
+
+                            selectedNodeInfo = {
+                                title: `Corner Apex (T${i + 1})`,
+                                curvature: corner.curvature,
+                                centerlineIdx: corner.index,
+                                direction: corner.direction,
+                                trackPosition: pct + "%",
+                                reason: isV4 ? `Peak magnitude (${Math.abs(corner.curvature).toFixed(3)}) > baseline (${baselineCurveThreshold}) in ${apexNeighborhood}-point neighborhood. Angle: ${(totalAngle * 180 / Math.PI).toFixed(1)}deg > 15deg` : (isV2 ? `Peak magnitude (${Math.abs(corner.curvature).toFixed(3)}) > baseline (${baselineCurveThreshold}) in ${apexNeighborhood}-point neighborhood. Angle: ${(totalAngle * 180 / Math.PI).toFixed(1)}deg > 15deg` : `Peak magnitude (${Math.abs(corner.curvature).toFixed(3)}) > baseline (0.055) in 22-point neighborhood.`),
+                                baselineThreshold: baselineCurveThreshold,
+                                totalAngle: totalAngle,
+                                uiAngle: uiAngle,
+                                extTelemetry: getExtendedTelemetry(corner.index),
+                                worldX: corner.coord.x, worldY: corner.coord.y
+                            };
+                            clickedNode = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!clickedNode && showNodes && viewingPassIndex > 0 && trackData.controlNodes) {
+                    for (let i = 0; i < trackData.controlNodes.length; i++) {
+                        const node = trackData.controlNodes[i];
+                        const px = node.renderX !== undefined ? node.renderX : node.x;
+                        const py = node.renderY !== undefined ? node.renderY : node.y;
+                        const sp = worldToScreen(px, py);
+                        if (Math.hypot(mouseX - sp.x, mouseY - sp.y) < 15) {
+                            const isV2 = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+                            const isV4 = window.engineVersion === 'v4';
+                            const apexNeighborhood = isV4 ? 25 : (isV2 ? 25 : 22);
+                            const baselineCurveThreshold = isV4 ? 0.045 : (isV2 ? 0.045 : 0.055);
+
+                            let reason = "";
+                            const nodeCurvature = trackData.smoothedCurvatures[node.centerlineIdx];
+                            const cur = Math.abs(nodeCurvature);
+                            let peakVal = cur;
+                            let totalAngle = 0;
+
+                            if (isV4) {
+                                const numPts = trackData.smoothedCurvatures.length;
+                                let startIdx = node.centerlineIdx;
+                                let endIdx = node.centerlineIdx;
+                                const turnSign = Math.sign(trackData.smoothedCurvatures[node.centerlineIdx] || node.curvature);
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (node.centerlineIdx - step + numPts) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                    else break;
+                                }
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (node.centerlineIdx + step) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                    else break;
+                                }
+                                let angleDiff = 0;
+                                let loopIdx = startIdx;
+                                while (true) {
+                                    angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                    if (loopIdx === endIdx) break;
+                                    loopIdx = (loopIdx + 1) % numPts;
+                                }
+                                totalAngle = Math.abs(angleDiff) / 6.0;
+                            } else if (isV2) {
+                                const numPts = trackData.smoothedCurvatures.length;
+                                let startIdx = node.centerlineIdx;
+                                let endIdx = node.centerlineIdx;
+                                const turnSign = Math.sign(trackData.smoothedCurvatures[node.centerlineIdx] || node.curvature);
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (node.centerlineIdx - step + numPts) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                    else break;
+                                }
+                                for (let step = 0; step < 150; step++) {
+                                    const checkIdx = (node.centerlineIdx + step) % numPts;
+                                    if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                    else break;
+                                }
+                                let angleDiff = 0;
+                                let loopIdx = startIdx;
+                                while (true) {
+                                    angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                    if (loopIdx === endIdx) break;
+                                    loopIdx = (loopIdx + 1) % numPts;
+                                }
+                                totalAngle = Math.abs(angleDiff) / 6.0;
+                            }
+
+                            if (cur < baselineCurveThreshold) {
+                                reason = `Excluded: Curvature (${cur.toFixed(3)}) is below baseline threshold (${baselineCurveThreshold}).`;
+                            } else {
+                                let isApexPeak = true;
+                                const numPts = trackData.smoothedCurvatures.length;
+                                for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
+                                    const neighborIndex = (node.centerlineIdx + offset + numPts) % numPts;
+                                    const neighborCur = Math.abs(trackData.smoothedCurvatures[neighborIndex]);
+                                    if (neighborCur > peakVal) {
+                                        peakVal = neighborCur;
+                                        isApexPeak = false;
+                                    }
+                                }
+                                if (!isApexPeak) {
+                                    reason = `Excluded: Not the local peak. Sharper curve (${peakVal.toFixed(3)}) exists nearby.`;
+                                } else if (isV4 && totalAngle < 0.26) {
+                                    reason = `Excluded: Curve is too shallow (total angle ${(totalAngle * 180 / Math.PI).toFixed(1)}deg < 15deg). Just a kink.`;
+                                } else if (isV2 && totalAngle < 0.26) {
+                                    reason = `Excluded: Curve is too shallow (total angle ${(totalAngle * 180 / Math.PI).toFixed(1)}deg < 15deg). Just a kink.`;
+                                } else {
+                                    reason = "Valid Peak! (If this is yellow, it was rejected as a duplicate too close to another apex).";
+                                }
+                            }
+                            const numPts = trackData.smoothedCurvatures.length;
+                            let distancePts = trackData.direction === 'CCW' ? (trackData.sfIndex - node.centerlineIdx + numPts) % numPts : (node.centerlineIdx - trackData.sfIndex + numPts) % numPts;
+                            const pct = ((distancePts / numPts) * 100).toFixed(1);
+
+                            selectedNodeInfo = {
+                                title: "Math Node",
+                                curvature: nodeCurvature,
+                                centerlineIdx: node.centerlineIdx,
+                                direction: nodeCurvature < 0 ? "Left" : "Right",
+                                trackPosition: pct + "%",
+                                reason: reason,
+                                peakVal: peakVal,
+                                baselineThreshold: baselineCurveThreshold,
+                                totalAngle: totalAngle,
+                                extTelemetry: getExtendedTelemetry(node.centerlineIdx),
+                                worldX: px, worldY: py
+                            };
+                            clickedNode = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!clickedNode && trackData.centerline) {
+                    let closestDist = Infinity;
+                    let closestIdx = -1;
+
+                    for (let i = 0; i < trackData.centerline.length; i++) {
+                        const pt = trackData.centerline[i];
+                        const sp = worldToScreen(pt.x, pt.y);
+                        const dist = Math.hypot(mouseX - sp.x, mouseY - sp.y);
+                        if (dist < closestDist) {
+                            closestDist = dist;
+                            closestIdx = i;
+                        }
+                    }
+
+                    if (closestDist < 15) {
+                        const i = closestIdx;
+                        const px = trackData.centerline[i].x;
+                        const py = trackData.centerline[i].y;
+                        const isV2 = window.engineVersion === 'v2' || window.engineVersion === 'v3';
+                        const isV4 = window.engineVersion === 'v4';
+                        const apexNeighborhood = isV4 ? 25 : (isV2 ? 25 : 22);
+                        const baselineCurveThreshold = isV4 ? 0.045 : (isV2 ? 0.045 : 0.055);
+
+                        const cur = Math.abs(trackData.smoothedCurvatures[i]);
+                        let peakVal = cur;
+                        let totalAngle = 0;
+                        const numPts = trackData.centerline.length;
+
+                        if (isV4) {
+                            let startIdx = i;
+                            let endIdx = i;
+                            const turnSign = Math.sign(trackData.smoothedCurvatures[i]);
+                            for (let step = 0; step < 150; step++) {
+                                const checkIdx = (i - step + numPts) % numPts;
+                                if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                else break;
+                            }
+                            for (let step = 0; step < 150; step++) {
+                                const checkIdx = (i + step) % numPts;
+                                if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                else break;
+                            }
+                            let angleDiff = 0;
+                            let loopIdx = startIdx;
+                            while (true) {
+                                angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                if (loopIdx === endIdx) break;
+                                loopIdx = (loopIdx + 1) % numPts;
+                            }
+                            totalAngle = Math.abs(angleDiff) / 6.0;
+                        } else if (isV2) {
+                            let startIdx = i;
+                            let endIdx = i;
+                            const turnSign = Math.sign(trackData.smoothedCurvatures[i]);
+                            for (let step = 0; step < 150; step++) {
+                                const checkIdx = (i - step + numPts) % numPts;
+                                if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) startIdx = checkIdx;
+                                else break;
+                            }
+                            for (let step = 0; step < 150; step++) {
+                                const checkIdx = (i + step) % numPts;
+                                if (Math.sign(trackData.smoothedCurvatures[checkIdx]) === turnSign && Math.abs(trackData.smoothedCurvatures[checkIdx]) > 0.005) endIdx = checkIdx;
+                                else break;
+                            }
+                            let angleDiff = 0;
+                            let loopIdx = startIdx;
+                            while (true) {
+                                angleDiff += trackData.smoothedCurvatures[loopIdx];
+                                if (loopIdx === endIdx) break;
+                                loopIdx = (loopIdx + 1) % numPts;
+                            }
+                            totalAngle = Math.abs(angleDiff) / 6.0;
+                        }
+
+                        let reason = "Manual Centerline Point.";
+                        if (cur < baselineCurveThreshold) {
+                            reason = `Excluded: Curvature (${cur.toFixed(3)}) is below baseline threshold (${baselineCurveThreshold}).`;
+                        } else {
+                            let isApexPeak = true;
+                            for (let offset = -apexNeighborhood; offset <= apexNeighborhood; offset++) {
+                                const neighborIndex = (i + offset + numPts) % numPts;
+                                const neighborCur = Math.abs(trackData.smoothedCurvatures[neighborIndex]);
+                                if (neighborCur > peakVal) {
+                                    peakVal = neighborCur;
+                                    isApexPeak = false;
+                                }
+                            }
+                            if (!isApexPeak) {
+                                reason = `Excluded: Not the local peak. Sharper curve (${peakVal.toFixed(3)}) exists nearby.`;
+                            } else if (isV4 && totalAngle < 0.26) {
+                                reason = `Excluded: Curve is too shallow (total angle ${(totalAngle * 180 / Math.PI).toFixed(1)}deg < 15deg). Just a kink.`;
+                            } else if (isV2 && totalAngle < 0.26) {
+                                reason = `Excluded: Curve is too shallow (total angle ${(totalAngle * 180 / Math.PI).toFixed(1)}deg < 15deg). Just a kink.`;
+                            } else {
+                                reason = "Valid Peak! (But rejected as duplicate or manually clicked).";
+                            }
+                        }
+
+                        let distancePts = trackData.direction === 'CCW' ? (trackData.sfIndex - i + numPts) % numPts : (i - trackData.sfIndex + numPts) % numPts;
+                        const pct = ((distancePts / numPts) * 100).toFixed(1);
+                        selectedNodeInfo = {
+                            title: "Centerline Point",
+                            curvature: trackData.smoothedCurvatures[i],
+                            centerlineIdx: i,
+                            direction: trackData.smoothedCurvatures[i] < 0 ? "Left" : "Right",
+                            trackPosition: pct + "%",
+                            reason: reason,
+                            peakVal: peakVal,
+                            baselineThreshold: baselineCurveThreshold,
+                            totalAngle: totalAngle,
+                            extTelemetry: getExtendedTelemetry(i),
+                            worldX: px, worldY: py
+                        };
+                        clickedNode = true;
+                    }
+                }
+            }
+
+            if (!clickedNode) selectedNodeInfo = null;
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+
             isDragging = true;
             canvasContainer.classList.add('grabbing');
             canvasContainer.classList.remove('grab');
-            dragStartX = mouseX - cameraPanX;
-            dragStartY = mouseY - cameraPanY;
+            dragStartX = mouseX;
+            dragStartY = mouseY;
         });
 
         window.addEventListener('mousemove', (e) => {
@@ -1922,8 +3938,8 @@
             const mouseY = e.clientY - rect.top;
 
             if (rulerDraggingNode > 0) {
-                const worldX = (mouseX - cameraPanX) / cameraZoom;
-                const worldY = (mouseY - cameraPanY) / cameraZoom;
+                const { x: worldX, y: worldY } = screenToWorld(mouseX, mouseY);
+
                 if (rulerDraggingNode === 1) rulerP1 = { x: worldX, y: worldY };
                 if (rulerDraggingNode === 2) rulerP2 = { x: worldX, y: worldY };
                 renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
@@ -1931,8 +3947,15 @@
             }
 
             if (!isDragging) return;
-            cameraPanX = mouseX - dragStartX;
-            cameraPanY = mouseY - dragStartY;
+
+            let dx = mouseX - dragStartX;
+            let dy = mouseY - dragStartY;
+            let rx = dx * Math.cos(-cameraRotation) - dy * Math.sin(-cameraRotation);
+            let ry = dx * Math.sin(-cameraRotation) + dy * Math.cos(-cameraRotation);
+            cameraPanX += rx;
+            cameraPanY += ry;
+            dragStartX = mouseX;
+            dragStartY = mouseY;
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
         });
 
@@ -1950,8 +3973,8 @@
             const mouseX = e.clientX - rect.left;
             const mouseY = e.clientY - rect.top;
 
-            const worldX = (mouseX - cameraPanX) / cameraZoom;
-            const worldY = (mouseY - cameraPanY) / cameraZoom;
+            const { x: worldX, y: worldY } = screenToWorld(mouseX, mouseY);
+
 
             if (e.deltaY < 0) {
                 cameraZoom *= zoomFactor;
@@ -1959,8 +3982,13 @@
                 cameraZoom /= zoomFactor;
             }
 
-            cameraPanX = mouseX - worldX * cameraZoom;
-            cameraPanY = mouseY - worldY * cameraZoom;
+            let p = worldToScreen(worldX, worldY);
+            let dx = mouseX - p.x;
+            let dy = mouseY - p.y;
+            let rx = dx * Math.cos(-cameraRotation) - dy * Math.sin(-cameraRotation);
+            let ry = dx * Math.sin(-cameraRotation) + dy * Math.cos(-cameraRotation);
+            cameraPanX += rx;
+            cameraPanY += ry;
 
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
         }, { passive: false });
@@ -1987,8 +4015,8 @@
 
             if (e.touches.length === 1) {
                 isDragging = true;
-                dragStartX = touchX - cameraPanX;
-                dragStartY = touchY - cameraPanY;
+                dragStartX = touchX;
+                dragStartY = touchY;
             } else if (e.touches.length === 2) {
                 isDragging = false;
                 touchStartDist = Math.hypot(
@@ -2017,8 +4045,14 @@
             if (isDragging && e.touches.length === 1) {
                 const touchX = e.touches[0].clientX - rect.left;
                 const touchY = e.touches[0].clientY - rect.top;
-                cameraPanX = touchX - dragStartX;
-                cameraPanY = touchY - dragStartY;
+                let dx = touchX - dragStartX;
+                let dy = touchY - dragStartY;
+                let rx = dx * Math.cos(-cameraRotation) - dy * Math.sin(-cameraRotation);
+                let ry = dx * Math.sin(-cameraRotation) + dy * Math.cos(-cameraRotation);
+                cameraPanX += rx;
+                cameraPanY += ry;
+                dragStartX = touchX;
+                dragStartY = touchY;
                 renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
             } else if (e.touches.length === 2) {
                 const currentDist = Math.hypot(
@@ -2032,12 +4066,16 @@
                 const localMidX = midX - rect.left;
                 const localMidY = midY - rect.top;
 
-                const worldX = (localMidX - cameraPanX) / cameraZoom;
-                const worldY = (localMidY - cameraPanY) / cameraZoom;
+                const { x: worldX, y: worldY } = screenToWorld(localMidX, localMidY);
 
                 cameraZoom *= (zoomFactor - 1) * 0.1 + 1;
-                cameraPanX = localMidX - worldX * cameraZoom;
-                cameraPanY = localMidY - worldY * cameraZoom;
+                let p = worldToScreen(worldX, worldY);
+                let dx = mouseX - p.x;
+                let dy = mouseY - p.y;
+                let rx = dx * Math.cos(-cameraRotation) - dy * Math.sin(-cameraRotation);
+                let ry = dx * Math.sin(-cameraRotation) + dy * Math.cos(-cameraRotation);
+                cameraPanX += rx;
+                cameraPanY += ry;
 
                 touchStartDist = currentDist;
                 renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
@@ -2049,6 +4087,22 @@
             isDragging = false;
         });
 
+        document.getElementById('camera-rot-left').addEventListener('click', () => {
+            cameraRotation -= Math.PI / 12; // 15 degrees
+            if (cameraRotation < -Math.PI) cameraRotation += 2 * Math.PI;
+            document.getElementById('camera-rot-slider').value = cameraRotation * 180 / Math.PI;
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
+        document.getElementById('camera-rot-right').addEventListener('click', () => {
+            cameraRotation += Math.PI / 12;
+            if (cameraRotation > Math.PI) cameraRotation -= 2 * Math.PI;
+            document.getElementById('camera-rot-slider').value = cameraRotation * 180 / Math.PI;
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
+        document.getElementById('camera-rot-slider').addEventListener('input', (e) => {
+            cameraRotation = parseFloat(e.target.value) * Math.PI / 180;
+            renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
         document.getElementById('camera-zoom-in').addEventListener('click', () => {
             const rect = canvas.getBoundingClientRect();
             const cx = rect.width / 2; const cy = rect.height / 2;
@@ -2066,8 +4120,35 @@
         });
 
         document.getElementById('camera-reset').addEventListener('click', () => {
+            cameraRotation = 0;
+            document.getElementById('camera-rot-slider').value = 0;
             autoScaleView(canvas, trackPassesGlobalData[viewingPassIndex]);
             renderTrack(canvas, parseFloat(document.getElementById('length-slider').value));
+        });
+
+        window.engineVersion = 'v1';
+        document.getElementById('engine-toggle-btn').addEventListener('click', (e) => {
+            if (window.engineVersion === 'v1') window.engineVersion = 'v2';
+            else if (window.engineVersion === 'v2') window.engineVersion = 'v3';
+            else if (window.engineVersion === 'v3') window.engineVersion = 'v4';
+            else window.engineVersion = 'v1';
+
+            // Clear all possible colors
+            e.target.classList.remove('bg-slate-700', 'hover:bg-slate-600', 'border-slate-600', 'bg-indigo-600', 'hover:bg-indigo-500', 'border-indigo-500', 'bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-500', 'bg-fuchsia-600', 'hover:bg-fuchsia-500', 'border-fuchsia-500');
+
+            if (window.engineVersion === 'v1') {
+                e.target.textContent = 'Version 1 (Legacy)';
+                e.target.classList.add('bg-slate-700', 'hover:bg-slate-600', 'border-slate-600');
+            } else if (window.engineVersion === 'v2') {
+                e.target.textContent = 'Version 2 (RL Tuned)';
+                e.target.classList.add('bg-indigo-600', 'hover:bg-indigo-500', 'border-indigo-500');
+            } else if (window.engineVersion === 'v3') {
+                e.target.textContent = 'Version 3 (Topological)';
+                e.target.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-500');
+            } else {
+                e.target.textContent = 'Version 4 (Next-Gen)';
+                e.target.classList.add('bg-fuchsia-600', 'hover:bg-fuchsia-500', 'border-fuchsia-500');
+            }
         });
 
         // Real-time Visual Overlays Checkboxes
@@ -2078,6 +4159,7 @@
         document.getElementById('toggle-sectors').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-turns').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-nodes').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        document.getElementById('toggle-sf').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
 
         // Real-time slider feedback listeners
         document.getElementById('passes-slider').addEventListener('input', () => {
@@ -2105,6 +4187,9 @@
         document.getElementById('seed-input').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); runEngine(true); }
         });
+
+
+
 
         window.addEventListener('keydown', (e) => {
             if (trackPassesGlobalData.length === 0) return;

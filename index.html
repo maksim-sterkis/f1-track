@@ -159,6 +159,10 @@
                         <input type="checkbox" id="toggle-sf" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
                     </div>
                     <div class="flex items-center justify-between">
+                        <label for="toggle-rays" class="text-sm font-medium text-slate-300">Visualize Rays</label>
+                        <input type="checkbox" id="toggle-rays" class="accent-blue-500 w-4 h-4 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
                         <label for="toggle-turns" class="text-sm font-medium text-slate-300">Show Turn Numbers</label>
                         <input type="checkbox" id="toggle-turns" checked class="accent-blue-500 w-4 h-4 cursor-pointer">
                     </div>
@@ -1876,6 +1880,221 @@
                 }
             });
 
+            // --- RAY VISUALIZATION FOR V4 ---
+            if (window.engineVersion === 'v4') {
+                window.rayFans = [];
+
+                // Helper to check intersection between ray (p, d) and segment (a, b)
+                function raySegmentIntersect(px, py, dx, dy, ax, ay, bx, by) {
+                    let vx = bx - ax;
+                    let vy = by - ay;
+                    let cross = dx * vy - dy * vx;
+                    if (Math.abs(cross) < 1e-6) return null;
+
+                    let t = ((ax - px) * vy - (ay - py) * vx) / cross;
+                    let u = ((ax - px) * dy - (ay - py) * dx) / cross;
+
+                    // Relax u to catch vertices
+                    if (t >= 0 && u >= -0.001 && u <= 1.001) {
+                        return t;
+                    }
+                    return null;
+                }
+
+                function castRay(cx, cy, dx, dy, maxDistMeters, cornerIndex) {
+                    let maxDist = maxDistMeters / metersPerPixel;
+                    let step10m = 10 / metersPerPixel;
+                    let step5m = 5 / metersPerPixel;
+
+                    function getFirstHitBetween(dStart, dEnd) {
+                        let firstHit = Infinity;
+                        for (let i = 0; i < numPts; i++) {
+                            let a = leftBarrierLine[i];
+                            let b = leftBarrierLine[(i + 1) % numPts];
+                            let t = raySegmentIntersect(cx, cy, dx, dy, a.x, a.y, b.x, b.y);
+                            if (t !== null && t > dStart + 0.1 && t <= dEnd) {
+                                firstHit = Math.min(firstHit, t);
+                            }
+
+                            a = rightBarrierLine[i];
+                            b = rightBarrierLine[(i + 1) % numPts];
+                            t = raySegmentIntersect(cx, cy, dx, dy, a.x, a.y, b.x, b.y);
+                            if (t !== null && t > dStart + 0.1 && t <= dEnd) {
+                                firstHit = Math.min(firstHit, t);
+                            }
+                        }
+                        return firstHit;
+                    }
+
+                    // 1. Step to first wall
+                    let t_first = getFirstHitBetween(-1, Infinity);
+                    if (t_first === Infinity) t_first = 0;
+
+                    let currentDist = t_first;
+
+                    // 2. Step by 10m
+                    while (currentDist < maxDist) {
+                        let nextDist = currentDist + step10m;
+                        if (nextDist > maxDist) {
+                            currentDist = maxDist;
+                            break;
+                        }
+
+                        // Check if hitting something or less than 10m in front of us
+                        let hitAhead = getFirstHitBetween(currentDist, nextDist + step10m);
+
+                        if (hitAhead !== Infinity) {
+                            // Step back by 5m until clear
+                            let testDist = nextDist;
+                            while (testDist > t_first) {
+                                let testHit = getFirstHitBetween(currentDist, testDist + step10m);
+                                if (testHit === Infinity) {
+                                    break;
+                                }
+                                testDist -= step5m;
+                            }
+                            currentDist = Math.max(t_first, testDist);
+                            break;
+                        }
+
+                        currentDist = nextDist;
+                    }
+
+                    return { x: cx + dx * currentDist, y: cy + dy * currentDist, dist: currentDist, hit: currentDist !== maxDist };
+                }
+
+                for (let i = 0; i < corners.length; i++) {
+                    let currentCorner = corners[i];
+                    let prevCorner = corners[(i - 1 + corners.length) % corners.length];
+
+                    let cx = currentCorner.coord.x;
+                    let cy = currentCorner.coord.y;
+
+                    // Ray 1: From previous corner through current corner (pointing outwards)
+                    let r1dx = cx - prevCorner.coord.x;
+                    let r1dy = cy - prevCorner.coord.y;
+                    let r1len = Math.hypot(r1dx, r1dy);
+                    if (r1len === 0) continue;
+                    r1dx /= r1len; r1dy /= r1len;
+                    let node1 = castRay(cx, cy, r1dx, r1dy, 150, currentCorner.index);
+
+                    // Ray 2: Tangent at corner towards next node
+                    let tIdx1 = currentCorner.index;
+                    let tIdx2 = (tIdx1 + 1) % numPts;
+                    let r2dx = centerline[tIdx2].x - centerline[tIdx1].x;
+                    let r2dy = centerline[tIdx2].y - centerline[tIdx1].y;
+                    let r2len = Math.hypot(r2dx, r2dy);
+                    if (r2len === 0) continue;
+                    r2dx /= r2len; r2dy /= r2len;
+                    let node2 = castRay(cx, cy, r2dx, r2dy, 150, currentCorner.index);
+
+                    // Ray 3: Towards previous corner
+                    let node3 = { x: prevCorner.coord.x, y: prevCorner.coord.y, hit: false };
+
+                    // Fan of nodes (Arc interpolation) - Arc 1 (node1 to node2)
+                    let fanNodes = [];
+                    let a1 = Math.atan2(node1.y - cy, node1.x - cx);
+                    let a2 = Math.atan2(node2.y - cy, node2.x - cx);
+
+                    let aDiff = a2 - a1;
+                    while (aDiff > Math.PI) aDiff -= 2 * Math.PI;
+                    while (aDiff < -Math.PI) aDiff += 2 * Math.PI;
+
+                    let d1 = Math.hypot(node1.x - cx, node1.y - cy);
+                    let d2 = Math.hypot(node2.x - cx, node2.y - cy);
+
+                    let avgDist = (d1 + d2) / 2;
+                    let arcLengthPx = Math.abs(aDiff) * avgDist;
+                    let arcLengthMeters = arcLengthPx * metersPerPixel;
+                    let numNodes = Math.max(2, Math.floor(arcLengthMeters / 10)); // Space by ~10 meters
+
+                    for (let j = 0; j <= numNodes; j++) {
+                        let t = j / numNodes;
+                        let ang = a1 + aDiff * t;
+                        let dist = d1 + (d2 - d1) * t;
+                        fanNodes.push({
+                            x: cx + Math.cos(ang) * dist,
+                            y: cy + Math.sin(ang) * dist
+                        });
+                    }
+
+                    // Arc 2 (Green dots) - Bezier curve from node3 to node1
+                    let fanNodes2 = [];
+                    let P0 = node3;
+                    let P3 = node1;
+
+                    // Direction of green line
+                    let dStartx = P3.x - P0.x;
+                    let dStarty = P3.y - P0.y;
+                    let dStartLen = Math.hypot(dStartx, dStarty);
+                    if (dStartLen > 0) {
+                        dStartx /= dStartLen;
+                        dStarty /= dStartLen;
+                    }
+
+                    // Tangent of yellow arc at node1
+                    let tangentAng = a1 + (aDiff >= 0 ? 1 : -1) * Math.PI / 2;
+                    let T_end_x = Math.cos(tangentAng);
+                    let T_end_y = Math.sin(tangentAng);
+
+                    // Control points
+                    let L1 = dStartLen * 0.6; // Stay close to green line initially
+                    let L2 = dStartLen * 0.4; // Curve into the yellow arc
+
+                    let P1 = {
+                        x: P0.x + dStartx * L1,
+                        y: P0.y + dStarty * L1
+                    };
+
+                    let P2 = {
+                        x: P3.x - T_end_x * L2,
+                        y: P3.y - T_end_y * L2
+                    };
+
+                    let numNodes2 = Math.max(2, Math.floor((dStartLen * metersPerPixel) / 10));
+
+                    for (let j = 0; j <= numNodes2; j++) {
+                        let t = j / numNodes2;
+                        let mt = 1 - t;
+
+                        let x = mt * mt * mt * P0.x +
+                            3 * mt * mt * t * P1.x +
+                            3 * mt * t * t * P2.x +
+                            t * t * t * P3.x;
+                        let y = mt * mt * mt * P0.y +
+                            3 * mt * mt * t * P1.y +
+                            3 * mt * t * t * P2.y +
+                            t * t * t * P3.y;
+
+                        fanNodes2.push({ x, y });
+                    }
+
+                    // --- Ray 5 (Opposite of Red Ray) ---
+                    let r5dx = -r2dx;
+                    let r5dy = -r2dy;
+                    let node5 = null;
+
+                    for (let j = 0; j < fanNodes2.length - 1; j++) {
+                        let a = fanNodes2[j];
+                        let b = fanNodes2[j + 1];
+                        let t = raySegmentIntersect(cx, cy, r5dx, r5dy, a.x, a.y, b.x, b.y);
+                        if (t !== null && t > 0) {
+                            node5 = { x: cx + r5dx * t, y: cy + r5dy * t };
+
+                            // Split the green arc and keep the part closer to node1
+                            let newFanNodes2 = [node5];
+                            for (let k = j + 1; k < fanNodes2.length; k++) {
+                                newFanNodes2.push(fanNodes2[k]);
+                            }
+                            fanNodes2 = newFanNodes2;
+                            break;
+                        }
+                    }
+
+                    window.rayFans.push({ cx, cy, node1, node2, node3, fanNodes, fanNodes2, node5 });
+                }
+            }
+
             return { controlNodes: rawNodes, centerline, leftBoundary, rightBoundary, corners, scaledTrackWidth, sfIndex, direction, pitLaneCenterline, pitSlowLaneCenterline, pitDividerLine, pitWallLine, pitEntryBlendLine, pitExitBlendLine, sc1Line, sc2Line, smoothedCurvatures, leftVerge, rightVerge, leftBarrierLine, rightBarrierLine, leftRunoffPolygons, rightRunoffPolygons, leftAsphaltPolygons, rightAsphaltPolygons, pitEntryIdx: exportedEntryIdx, pitLengthPts: exportedPitLengthPts, pitSide: exportedPitSide };
         }
 
@@ -2695,6 +2914,7 @@
             const showKerbs = document.getElementById('toggle-kerbs').checked;
             const showVerges = document.getElementById('toggle-verges').checked;
             const showBarriers = document.getElementById('toggle-barriers').checked;
+            const showRays = document.getElementById('toggle-rays') ? document.getElementById('toggle-rays').checked : false;
 
             // --- Compute Overlay Metrics Non-Destructively ---
             const numPts = trackData.centerline.length;
@@ -3568,6 +3788,85 @@
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(text, midX, midY);
             }
+
+            // --- Render Ray Fans (V4 Only) ---
+            if (showRays && window.engineVersion === 'v4' && window.rayFans) {
+                window.rayFans.forEach(fan => {
+                    const scx = worldToScreen(fan.cx, fan.cy);
+                    const sn1 = worldToScreen(fan.node1.x, fan.node1.y);
+                    const sn2 = worldToScreen(fan.node2.x, fan.node2.y);
+                    const sn3 = fan.node3 ? worldToScreen(fan.node3.x, fan.node3.y) : null;
+
+                    // Draw Ray 1 (Blue)
+                    ctx.beginPath();
+                    ctx.moveTo(scx.x, scx.y);
+                    ctx.lineTo(sn1.x, sn1.y);
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+
+                    // Draw Ray 2 (Red)
+                    ctx.beginPath();
+                    ctx.moveTo(scx.x, scx.y);
+                    ctx.lineTo(sn2.x, sn2.y);
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.setLineDash([]);
+
+                    // Draw Fan Nodes (Yellow dots)
+                    ctx.fillStyle = '#eab308';
+                    fan.fanNodes.forEach(fn => {
+                        const sfn = worldToScreen(fn.x, fn.y);
+                        ctx.beginPath();
+                        ctx.arc(sfn.x, sfn.y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Draw Ray 3 (Green) connecting from previous corner (node3) to end of Blue Ray (node1)
+                    if (sn3) {
+                        ctx.beginPath();
+                        ctx.moveTo(sn3.x, sn3.y);
+                        ctx.lineTo(sn1.x, sn1.y);
+                        ctx.strokeStyle = '#22c55e';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+
+                    // Draw Ray 4: connecting end of red ray (node2) to end of blue ray (node1)
+                    ctx.beginPath();
+                    ctx.moveTo(sn2.x, sn2.y);
+                    ctx.lineTo(sn1.x, sn1.y);
+                    ctx.strokeStyle = '#a855f7'; // Purple ray
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Draw Ray 5: Opposite of red ray
+                    if (fan.node5) {
+                        const sn5 = worldToScreen(fan.node5.x, fan.node5.y);
+                        ctx.beginPath();
+                        ctx.moveTo(scx.x, scx.y);
+                        ctx.lineTo(sn5.x, sn5.y);
+                        ctx.strokeStyle = '#06b6d4'; // Cyan ray
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+
+                    // Draw Arc 2 (Green dots)
+                    if (fan.fanNodes2) {
+                        ctx.fillStyle = '#22c55e'; // Green dots
+                        fan.fanNodes2.forEach(fn => {
+                            const sfn = worldToScreen(fn.x, fn.y);
+                            ctx.beginPath();
+                            ctx.arc(sfn.x, sfn.y, 4, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    }
+                });
+            }
+
             // --- Render Selected Node Info Overlay ---
             const htmlPanel = document.getElementById('html-node-info-panel');
             if (selectedNodeInfo) {
@@ -4386,6 +4685,7 @@
         document.getElementById('toggle-turns').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-nodes').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
         document.getElementById('toggle-sf').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
+        if (document.getElementById('toggle-rays')) document.getElementById('toggle-rays').addEventListener('change', () => renderTrack(canvas, parseFloat(document.getElementById('length-slider').value)));
 
         // Real-time slider feedback listeners
         document.getElementById('passes-slider').addEventListener('input', () => {
